@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Encontrar Dispositivo</title>
+<meta name="theme-color" content="#000000">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#000;--card:#070b09;--tx:#fff;--mut:#9aa6a0;--pri:#3dff7f;--ok:#3dff7f;--bad:#ff5a4d;--bd:#1b5a38;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:900px;margin:auto}
+button,input{font:inherit;color:var(--tx)}input{width:100%;padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);margin-bottom:8px}
+button{border:1px solid var(--bd);background:var(--card);border-radius:12px;padding:12px;cursor:pointer}
+button.pri{background:var(--pri);color:#03140a;font-weight:600;border-color:var(--pri)}button.bad{background:var(--bad);color:#000;border-color:var(--bad)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:14px;margin:0 12px 10px}
+.mut{color:var(--mut);font-size:13px}.ok{color:var(--ok)}.warn{color:var(--bad)}.nm{font-weight:600;font-size:17px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-weight:600;gap:8px}
+.top .right{display:flex;align-items:center;gap:6px}
+#map{height:55vh;min-height:320px;margin-bottom:10px;border-radius:0 0 18px 18px}
+.mapBtn{position:absolute;right:12px;top:12px;z-index:500;width:44px;height:44px;border-radius:50%;background:#0d140f;border:1px solid var(--bd);color:var(--tx);font-size:19px;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.mapBtn:active{border-color:var(--pri)}
+.devPin{width:34px;height:34px;border-radius:50% 50% 50% 0;background:var(--pri);border:2px solid #03140a;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center}
+.devPin span{transform:rotate(45deg);font-size:15px}
+.devPin.lost{background:var(--bad)}
+.nameBubble{background:var(--bad)!important;color:#fff!important;font-weight:700;font-size:13px;border:2px solid #03140a!important;border-radius:999px!important;padding:4px 12px!important;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.leaflet-tooltip.nameBubble.leaflet-tooltip-top:before{border-top-color:var(--bad)!important}
+.leaflet-control-zoom{border:0!important;margin:12px!important}
+.leaflet-control-zoom a{background:#0d140f!important;color:var(--tx)!important;border-color:var(--bd)!important}
+.dev{display:flex;gap:12px;align-items:center;cursor:pointer}.dev.on{border-color:var(--pri)}.ic{font-size:26px}
+.act{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--bd);border-radius:0;background:transparent;padding:15px 2px}
+a.btn{display:block;text-align:center;text-decoration:none;background:var(--pri);color:#03140a;font-weight:600;border-radius:12px;padding:12px;margin:8px 0}
+#lost{position:fixed;inset:0;background:#b3261e;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;z-index:9999;font-size:20px}
+#bar{background:var(--ok);color:#03140a;font-weight:600;padding:8px 14px;font-size:14px;display:none}
+[hidden]{display:none!important}
+#map{background:#1a1a1a}
+.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.95) saturate(1.3)}
+#map.sat .leaflet-tile-pane{filter:none}
+#map{border-bottom:2px solid var(--pri)}
+.top{color:var(--pri)}h2{color:var(--pri)}
+#brand{margin:18px 12px 28px;padding:18px 14px;text-align:center;background:#070b09;border:2px solid #3dff7f;border-radius:28px}
+#brand .t{color:#3dff7f;font-size:26px;font-weight:700}#brand .n{color:#fff;font-weight:700;font-size:18px;margin:10px 0}
+#brand .r{color:#3dff7f;font-size:15px;margin-bottom:8px}#brand .d{color:#aab2ae;font-size:12px;margin-bottom:8px}#brand .c{color:#7d8682;font-size:12px}
+#wm{position:fixed;inset:0;pointer-events:none;z-index:9000;background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='340' height='170'><text x='170' y='85' text-anchor='middle' transform='rotate(-25 170 85)' font-family='sans-serif' font-size='13' font-weight='700' letter-spacing='1' fill='%233dff7f' fill-opacity='.17'>NR SYSTEMS® · Naiane Ramos da Silva</text></svg>");background-repeat:repeat}
+#brandTop{display:flex;align-items:center;gap:10px;margin:8px 12px 4px;padding:7px 12px;background:#070b09;border:1.5px solid #3dff7f;border-radius:18px}
+#brandTop img{width:48px;height:48px;border-radius:50%;border:2px solid #3dff7f;object-fit:cover;flex-shrink:0}
+#brandTop .t{color:#3dff7f;font-size:15px;font-weight:700;letter-spacing:1px;line-height:1.2}
+#brandTop .n{color:#fff;font-weight:700;font-size:12px;margin-top:1px}
+#brandTop .r{color:#3dff7f;font-size:10px;letter-spacing:1px;margin-top:1px}
+#brandTop .d{color:#aab2ae;font-size:9px;margin-top:1px}
+#brandTop .c{color:#7d8682;font-size:9px;margin-top:1px}
+.hist{display:flex;gap:8px;margin-top:10px}
+.hist input{margin-bottom:0}
+.hist button{white-space:nowrap}
+/* ---- apps usados: ícones clicáveis ---- */
+#appUsageBox{margin-top:12px}
+#appUsageBox .lbl{font-size:13px;color:var(--mut);margin-bottom:8px}
+.appIcons{display:flex;flex-wrap:wrap;gap:8px}
+.appIcons .aBtn{background:#0d140f;border:1px solid var(--bd);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;min-width:60px}
+.appIcons .aBtn:active{border-color:var(--pri)}
+.appIcons .aBtn .ic2{font-size:24px}
+.appIcons .aBtn .lb2{font-size:10px;color:var(--mut);max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.appIcons .aBtn .tm{font-size:11px;color:var(--pri);font-weight:600}
+/* ---- modal de detalhes do app ---- */
+.modalOverlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:10000;padding:16px}
+.modalBox{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:18px;max-width:420px;width:100%;max-height:82vh;overflow:auto}
+.modalHead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.modalHead .ic3{font-size:30px}
+.modalHead button{margin-left:auto;background:transparent;border:0;color:var(--tx);font-size:20px;cursor:pointer;padding:2px 8px}
+.modalRow{margin-bottom:6px;font-size:14px}
+.modalRow b{color:var(--pri)}
+.timesWrap{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.timeChip{background:#0f1c13;border:1px solid var(--bd);border-radius:10px;padding:5px 9px;font-size:13px}
+.modalCallTag{background:#3a2a0d;color:#ffb300;font-size:11px;padding:4px 8px;border-radius:999px;white-space:nowrap}
+.dayTabs{display:flex;gap:6px;margin-bottom:12px}
+.dayTab{flex:1;background:#0d140f;border:1px solid var(--bd);border-radius:10px;padding:8px 4px;font-size:13px;color:var(--tx);cursor:pointer}
+.dayTab.on{background:var(--pri);color:#03140a;border-color:var(--pri);font-weight:600}
+.amGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.amStat{background:#0d140f;border:1px solid var(--bd);border-radius:12px;padding:10px}
+.amStatLbl{font-size:11px;color:var(--mut)}
+.amStatVal{font-size:19px;font-weight:700;color:var(--tx)}
+.amSectionLbl{font-size:13px;color:var(--mut);margin:12px 0 6px}
+.amChart{display:flex;align-items:flex-end;gap:2px;height:52px;background:#0d140f;border:1px solid var(--bd);border-radius:10px;padding:4px}
+.amBar{flex:1;background:var(--pri);border-radius:2px;min-height:2px}
+.amChartAxis{display:flex;justify-content:space-between;font-size:10px;color:var(--mut);margin-top:3px}
+.amSessRow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd);font-size:14px}
+.amSessT{font-weight:600;min-width:44px}
+.amSessD{color:var(--mut);flex:1}
+.amSessTag{font-size:11px;padding:3px 8px;border-radius:999px;font-weight:600;white-space:nowrap}
+.amSessTag.quick{background:#3a2a0d;color:#ffb300}
+.amSessTag.use{background:#0f2a18;color:var(--pri)}
+.amSessTag.grp{background:#1a2440;color:#7aa2ff}
+.amSessSub{font-size:12px;color:var(--mut);opacity:.8;margin-top:2px}
+.amNote{font-size:11px;margin-top:10px}
+</style>
+</head>
+<body>
+<div id="wm"></div>
+<div id="brandTop"><img alt="Naiane Ramos da Silva" src="data:image/jpeg;base64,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"><div><div class="t">NR SYSTEMS®</div><div class="n">Naiane Ramos da Silva</div><div class="r">ANALISTA DE SISTEMAS</div><div class="d">ANÁLISE E DESENVOLVIMENTO DE SISTEMAS</div><div class="c">© 2026 · Todos os direitos reservados.</div></div></div>
+<div id="lost"><div style="font-size:54px">🔒</div><b>Este celular foi marcado como perdido</b><p id="lostMsg"></p></div>
+
+<div id="alertBox" hidden style="position:fixed;top:0;left:0;right:0;z-index:9998;background:#ffb300;color:#000;font-weight:700;padding:16px 14px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.6)"></div>
+<div id="vLoad" style="padding:60px 16px;text-align:center;color:var(--pri)">Carregando…</div>
+<!-- LOGIN -->
+<div id="vLogin" hidden style="padding:30px 16px">
+  <h2>📍 Encontrar Dispositivo</h2>
+  <div id="loginBox">
+    <input id="em" type="email" placeholder="Seu e-mail" autocomplete="email">
+    <input id="pw" type="password" placeholder="Senha (mínimo 6 caracteres)" autocomplete="current-password">
+    <button class="pri" id="bIn" style="width:100%;margin-bottom:8px">Entrar</button>
+    <button id="bUp" style="width:100%;border-color:var(--pri);color:var(--pri);font-weight:600">＋ Criar novo login de celular</button>
+    <button id="bCancelAdd" hidden style="width:100%;margin-top:8px">Cancelar</button>
+  </div>
+  <div id="signBox" hidden>
+    <div class="nm" style="margin-bottom:10px;color:var(--pri)">Criar novo login</div>
+    <input id="sName" placeholder="Nome do celular (ex.: Galaxy A25)">
+    <input id="sMail" type="email" placeholder="E-mail do dono" autocomplete="email">
+    <input id="sPw" type="password" placeholder="Senha (mínimo 6 caracteres)" autocomplete="new-password">
+    <input id="sPw2" type="password" placeholder="Repetir a senha" autocomplete="new-password">
+    <button class="pri" id="sGo" style="width:100%;margin-bottom:8px">Criar e entrar</button>
+    <button id="sBack" style="width:100%">Já tenho login · Voltar</button>
+  </div>
+  <p class="mut" id="msg"></p>
+</div>
+
+<!-- APP -->
+<div id="vApp" hidden>
+  <div id="bar"></div>
+  <div class="top"><button id="acctBtn" type="button" aria-label="Trocar de conta" style="display:flex;align-items:center;gap:8px;border-radius:999px;border:1px solid var(--pri);padding:5px 12px 5px 6px;min-width:0;max-width:calc(100% - 90px)"><span id="acctAv" style="width:26px;height:26px;border-radius:50%;background:var(--pri);color:#03140a;font-weight:600;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0"></span><span id="who" style="font-size:13px;font-weight:400;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span><span style="color:var(--pri)">▾</span></button><span class="right"><button id="bOut" style="padding:8px 12px">Sair</button></span></div>
+  <div id="mapWrap" style="position:relative">
+    <div id="map"></div>
+    <button id="bSat" class="mapBtn" title="Alternar mapa/satélite" aria-label="Alternar mapa/satélite">🛰️</button>
+    <button id="bCenter" class="mapBtn" style="top:60px" title="Centralizar" aria-label="Centralizar">🎯</button>
+  </div>
+<div id="chaseBar" hidden style="background:#b3261e;color:#fff;font-weight:600;padding:8px 14px;font-size:14px;display:flex;justify-content:space-between"><span id="chaseSpeed">—</span><span id="chaseDir">—</span></div>
+  <div id="list"></div>
+  <div class="card" id="det" hidden>
+    <div class="nm" id="dName"></div><div class="mut" id="dMail"></div>
+    <div id="dSeen" style="margin:8px 0"></div><div class="mut" id="dInfo"></div><div id="dNet" style="margin-top:8px;font-size:14px"></div>
+    <div id="appUsageBox" hidden><div class="lbl">📲 Toque num app para ver os detalhes:</div><div class="appIcons" id="appIcons"></div></div>
+    <div id="notifBox" hidden style="margin-top:10px"><div class="lbl">🔔 Notificações recebidas hoje:</div><div class="appIcons" id="notifIcons"></div></div>
+    <div id="placesBox" hidden style="margin-top:12px"><div class="lbl">🗺️ Histórico de locais (onde ficou parado):</div><div id="placesList"></div></div>
+    <a id="gm" class="btn" href="#" target="_blank" rel="noopener" hidden>Abrir no Google Maps</a>
+    <div class="hist"><input id="histDate" type="date"><button id="histGo">Ver dia</button></div>
+    <button class="act" id="histAll" hidden>↩️ Ver trajeto completo</button>
+    <div id="distBox" style="margin:6px 0;font-size:14px" hidden></div>
+    <button class="act" id="aDist">📏 Distância até você</button>
+    <button class="act" id="aZone">📍 Zonas seguras</button>
+    <div id="zoneBox" hidden>
+      <div id="zoneList" style="margin-bottom:8px"></div>
+      <input id="zName" placeholder="Nome da zona (ex.: Casa, Trabalho)">
+      <input id="zR" type="number" inputmode="numeric" placeholder="Raio em metros (ex.: 500)">
+      <button class="pri" id="zSave" style="width:100%">＋ Adicionar zona no local atual do celular</button>
+    </div>
+    <button class="act" id="aChase">🚨 Modo perseguição <span class="mut" id="chaseTxt"></span></button>
+    <button class="act" id="aPdf">⬇️ Exportar em PDF</button>
+    <button class="act" id="aRing">🔊 Tocar som</button>
+    <button class="act" id="aLost">🔒 <span id="lostTxt">Marcar como perdido</span></button>
+    <div id="lostBox" hidden><input id="lMsg" placeholder="Mensagem na tela (ex.: ligue para 94 9...)"><button class="bad" id="lOk" style="width:100%">Confirmar</button></div>
+    <button class="act" id="aThis">📱 Este é o celular que estou usando agora</button>
+    <button class="act" id="aDel">🗑️ <span id="delTxt">Remover da lista</span></button>
+  </div>
+  <div class="card" id="addBox" hidden>
+    <input id="nName" placeholder="Nome do celular (ex.: Galaxy A25)">
+    <input id="nMail" type="email" placeholder="E-mail do dono (identificação)">
+    <button class="pri" id="bSave" style="width:100%">Salvar celular</button>
+  </div>
+  <div class="card" style="background:transparent;border:0"><button class="pri" id="bAdd" style="width:100%">＋ Adicionar celular / e-mail</button><p class="mut" id="err"></p></div>
+</div>
+
+<!-- MODAL DE DETALHES DO APP -->
+<div id="appModal" class="modalOverlay" hidden>
+  <div class="modalBox">
+    <div class="modalHead"><span class="ic3" id="amIcon"></span><span class="nm" id="amLabel"></span><span class="modalCallTag" id="amCallTag" hidden>📞 recebe ligação</span><button id="amClose">✕</button></div>
+    <div class="dayTabs" id="amDayTabs">
+      <button type="button" class="dayTab" data-d="0">Hoje</button>
+      <button type="button" class="dayTab" data-d="1">Ontem</button>
+      <button type="button" class="dayTab" data-d="2">Anteontem</button>
+    </div>
+    <div class="amGrid">
+      <div class="amStat"><div class="amStatLbl">Abriu</div><div class="amStatVal" id="amCount"></div></div>
+      <div class="amStat"><div class="amStatLbl">Tempo total</div><div class="amStatVal" id="amTotal"></div></div>
+      <div class="amStat"><div class="amStatLbl">Média por vez</div><div class="amStatVal" id="amAvg"></div></div>
+      <div class="amStat"><div class="amStatLbl">Mais usado às</div><div class="amStatVal" id="amPeak"></div></div>
+    </div>
+    <div class="modalRow" id="amCall" style="white-space:pre-line;font-size:13px;color:#ffb300" hidden></div>
+    <div class="amSectionLbl">Uso por hora</div>
+    <div class="amChart" id="amChart"></div>
+    <div class="amChartAxis"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>
+    <div class="amSectionLbl">Sessões (início, duração)</div>
+    <div id="amSessions"></div>
+    <div class="mut" id="amEmpty" hidden style="margin-top:8px">Sem uso registrado nesse dia.</div>
+    <div class="mut amNote">⏱️ Os dias mais antigos (depois de 3) somem sozinhos.</div>
+  </div>
+</div>
+
+<!-- MODAL DE NOTIFICAÇÕES -->
+<div id="notifModal" class="modalOverlay" hidden>
+  <div class="modalBox">
+    <div class="modalHead"><span class="ic3" id="nmIcon"></span><span class="nm" id="nmLabel"></span><button id="nmClose">✕</button></div>
+    <div class="dayTabs" id="nmDayTabs">
+      <button type="button" class="dayTab" data-d="0">Hoje</button>
+      <button type="button" class="dayTab" data-d="1">Ontem</button>
+      <button type="button" class="dayTab" data-d="2">Anteontem</button>
+    </div>
+    <div class="amGrid" style="grid-template-columns:1fr">
+      <div class="amStat"><div class="amStatLbl">Notificações no dia</div><div class="amStatVal" id="nmCount"></div></div>
+    </div>
+    <div class="amSectionLbl">Por hora</div>
+    <div class="amChart" id="nmChart"></div>
+    <div class="amChartAxis"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>
+    <div class="amSectionLbl">Notificações (de quem)</div>
+    <div id="nmList"></div>
+    <div class="mut" id="nmEmpty" hidden style="margin-top:8px">Sem notificações nesse dia.</div>
+    <div class="mut amNote">⏱️ Os dias mais antigos (depois de 3) somem sozinhos. "Mensagem aberta" é quando tocaram na notificação ou abriram a conversa no app; "Sumiu sem abrir" é quando foi deslizada para limpar ou sumiu sozinha; "Mensagem apagada" é quando o remetente apagou a mensagem antes de você abrir.</div>
+  </div>
+</div>
+
+<!-- MODAL DE CONTAS SALVAS -->
+<div id="acctModal" class="modalOverlay" hidden>
+  <div class="modalBox">
+    <div class="modalHead"><span class="nm">Contas neste aparelho</span><button id="acClose">✕</button></div>
+    <div id="acctList"></div>
+    <button id="acAdd" style="width:100%;margin-top:6px;border:1px dashed var(--pri);color:var(--pri);background:transparent">＋ Adicionar outra conta</button>
+    <div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--bd);margin-top:14px;padding-top:10px">
+      <button id="acOutOne" style="background:transparent;border:0;color:var(--bad);padding:6px 2px;font-size:13px">Sair desta conta</button>
+      <button id="acOutAll" style="background:transparent;border:0;color:var(--bad);padding:6px 2px;font-size:13px">Sair de todas</button>
+    </div>
+  </div>
+</div>
+
+<div id="brand"><div class="t">NR SYSTEMS®</div><div class="n">Naiane Ramos da Silva</div><div class="r">ANALISTA DE SISTEMAS</div><div class="d">ANÁLISE E DESENVOLVIMENTO DE SISTEMAS</div><div class="c">© 2026 · Todos os direitos reservados.</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script>
+// ====== COLE AQUI os dados do seu projeto Supabase (Settings > API) ======
+var SUPABASE_URL = "https://wzygptyxddfznhsgazfa.supabase.co";
+var SUPABASE_KEY = "sb_publishable_LhJjc5wJDsjYYAYTeMAXsw_vbQGJOlO";
+// =========================================================================
+
+var $=function(i){return document.getElementById(i)};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
+var sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,storage:window.localStorage}});
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+var user=null,devs=[],sel=null,myId=null,watchId=null,lock=null,lastSave=0,lastPt=null,ac=null,lastRing=null,delArm=false,map=null,markers={},line=null,fitted=false,chan=null,satOn=false,satLayer=null,satLabels=null,streetLayer=null,streetDark=null,histOn=false;
+try{myId=localStorage.getItem("meuId")}catch(e){}
+
+function ago(t){if(!t)return"nunca";var s=Math.round((Date.now()-new Date(t))/1000);if(s<90)return"agora";if(s<3600)return"há "+Math.round(s/60)+" min";if(s<86400)return"há "+Math.round(s/3600)+" h";return"há "+Math.round(s/86400)+" dia(s)"}
+function hhmm(t){var d=new Date(t),n=new Date();var h=d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});if(d.toDateString()!==n.toDateString())h=d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" "+h;return h}
+var placeMarker=null,pnCache={},pnQueue=[],pnBusy=false;
+function pnKey(la,lo){return (+la).toFixed(4)+","+(+lo).toFixed(4)}
+function pnShort(j){if(!j)return"";var a=j.address;
+  if(!a)return(j.display_name||"").split(",").slice(0,2).join(",");
+  var r=a.road||a.pedestrian||a.footway||a.amenity||a.shop||"",b=a.suburb||a.neighbourhood||a.quarter||a.city_district||"",c=a.city||a.town||a.village||a.municipality||"";
+  return [r,b,c].filter(Boolean).slice(0,3).join(", ")||(j.display_name||"").split(",").slice(0,2).join(",")}
+function placeName(la,lo,cb){var k=pnKey(la,lo);
+  if(pnCache[k]){cb(pnCache[k]);return}
+  try{var v=localStorage.getItem("pn_"+k);if(v){pnCache[k]=v;cb(v);return}}catch(e){}
+  pnQueue.push({k:k,la:la,lo:lo,cb:cb});pnNext()}
+function pnNext(){if(pnBusy||!pnQueue.length)return;pnBusy=true;var it=pnQueue.shift();
+  if(pnCache[it.k]){it.cb(pnCache[it.k]);pnBusy=false;pnNext();return}
+  fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=pt-BR&lat="+it.la+"&lon="+it.lo)
+    .then(function(r){return r.json()})
+    .then(function(j){var n=pnShort(j);if(n){pnCache[it.k]=n;try{localStorage.setItem("pn_"+it.k,n)}catch(e){}}it.cb(n)})
+    .catch(function(){it.cb("")})
+    .then(function(){setTimeout(function(){pnBusy=false;pnNext()},1100)})}
+function showPlace(pt){
+  try{if(placeMarker)map.removeLayer(placeMarker);
+    placeMarker=L.circleMarker([pt.la,pt.lo],{radius:11,color:"#ffb300",weight:3,fillColor:"#ffb300",fillOpacity:.35}).addTo(map)
+      .bindPopup(hhmm0(pt.f)+" – "+(pt.t?hhmm0(pt.t):"agora")+"<br>ficou "+durTxt((pt.t||Date.now())-pt.f)).openPopup();
+    map.setView([pt.la,pt.lo],17);
+    $("map").scrollIntoView({behavior:"smooth",block:"start"})}catch(e){}}
+function hhmm0(t){return new Date(+t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}
+function durTxt(ms){var m=Math.round(ms/60000);if(m<1)return"menos de 1 min";if(m<60)return m+" min";var h=Math.floor(m/60),r=m%60;if(h<24)return h+" h"+(r?" "+r+" min":"");return Math.floor(h/24)+" dia(s) "+(h%24)+" h"}
+function stayInfo(d){var p=d.points;if(!p||p.length<2||d.lat==null)return null;var n=p.length-1,ref=[p[n][0],p[n][1]],rad=Math.max(40,Math.min(d.acc||0,100)),i=n,start=n,out=0,brk=false;
+  while(i>0){i--;if(dist([p[i][0],p[i][1]],ref)<=rad){start=i;out=0}else{out++;if(out>=2){brk=true;break}}}
+  return{since:p[start][2],full:!brk}}
+function touchExact(s,x){var out=[];var la=s.last_active?new Date(s.last_active).getTime():0;
+  if(la)out.push("👆 Última vez que usaram o celular (desbloqueado): "+ago(s.last_active)+" ("+new Date(s.last_active).toLocaleString("pt-BR")+")");
+  var so=x.screen_on?new Date(x.screen_on).getTime():0;
+  if(so&&so>la+5000)out.push("💡 A tela acendeu às "+hhmm(so)+" sem desbloquear (notificação ou ligação tocando)");
+  if(x.call&&x.call.start){var cs=new Date(x.call.start).getTime(),ce=x.call.end?new Date(x.call.end).getTime():0;
+    var k=x.call.kind==="app"?"Chamada por app"+(x.call.app?" ("+x.call.app+")":""):"Ligação normal";
+    var l="📞 "+k+": "+hhmm(cs);
+    if(x.call.active)l+=" · em andamento agora";else if(ce)l+=" · durou "+durTxt(ce-cs);
+    if(cs>la+5000)l+="\n     Não abriram o celular nessa chamada";
+    out.push(l)}
+  return out.join("\n")}
+function touchKind(s,appData){if(!s.last_active)return null;var t=new Date(s.last_active),tm=t.getHours()*60+t.getMinutes(),hit=null;
+  (appData||[]).forEach(function(a){var m=/(\d{1,2}):(\d{2})/.exec(a.last||"");if(!m)return;var am=(+m[1])*60+(+m[2]);if(Math.abs(am-tm)<=2)hit=a});
+  var call=hit&&/whatsapp|telegram|dialer|incall|phone|telefone|chamada|duo|meet|messenger/i.test((hit.pkg||"")+" "+(hit.label||""));
+  var base="Última atividade no celular: "+ago(s.last_active)+" ("+new Date(s.last_active).toLocaleString("pt-BR")+")";
+  if(call)return"📞 "+base+"\n     Provável ligação/chamada ("+(hit.label||hit.pkg)+"), não necessariamente abriram o celular";
+  if(hit)return"👆 "+base+"\n     Abriram o celular e usaram: "+(hit.label||hit.pkg);
+  return"👆 "+base}
+
+/* ---------- LOGIN ---------- */
+$("bIn").onclick=async function(){$("msg").textContent="Entrando…";var r=await sb.auth.signInWithPassword({email:$("em").value.trim(),password:$("pw").value});if(r.error)$("msg").textContent="Erro: "+r.error.message};
+$("bUp").onclick=function(){$("loginBox").hidden=true;$("signBox").hidden=false;$("msg").textContent=""};
+$("sBack").onclick=function(){$("signBox").hidden=true;$("loginBox").hidden=false;$("msg").textContent=""};
+$("sGo").onclick=async function(){
+  var n=$("sName").value.trim(),m=$("sMail").value.trim(),p1=$("sPw").value,p2=$("sPw2").value;
+  if(!n){$("msg").textContent="Dê um nome ao celular (ex.: Galaxy A25).";return}
+  if(!m){$("msg").textContent="Digite o e-mail do dono.";return}
+  if(p1.length<6){$("msg").textContent="A senha precisa ter pelo menos 6 caracteres.";return}
+  if(p1!==p2){$("msg").textContent="As senhas não são iguais.";return}
+  $("msg").textContent="Criando…";
+  try{localStorage.setItem("pendDev",JSON.stringify({email:m,name:n}))}catch(e){}
+  var r=await sb.auth.signUp({email:m,password:p1});
+  if(r.error){$("msg").textContent="Erro: "+r.error.message;try{localStorage.removeItem("pendDev")}catch(e){}return}
+  if(!r.data.session)$("msg").textContent="Login criado. Confirme pelo e-mail que você recebeu e depois volte e toque em Entrar. O celular "+n+" será adicionado no primeiro acesso.";
+};
+async function addPendingDevice(){
+  var pd=null;try{pd=JSON.parse(localStorage.getItem("pendDev")||"null")}catch(e){}
+  if(!pd||!user||!pd.email||pd.email.toLowerCase()!==(user.email||"").toLowerCase())return;
+  try{localStorage.removeItem("pendDev")}catch(e){}
+  var r=await sb.from("devices").insert({name:pd.name,email:pd.email}).select().single();
+  if(!r.error&&r.data){sel=r.data.id;load()}
+}
+$("bOut").onclick=function(){leaveCurrent(false)};
+var entered=false,timer=null;
+sb.auth.onAuthStateChange(function(ev,s){
+  if(s&&s.user)saveAcct(s);
+  setTimeout(function(){
+    if(switching&&!s)return;
+    user=s?s.user:null;
+    if(user){if(!entered){entered=true;enter()}}
+    else if(ev==="SIGNED_OUT"||ev==="INITIAL_SESSION"){entered=false;leave()}
+  },0);
+});
+function leave(){$("vLoad").hidden=true;$("vLogin").hidden=false;$("vApp").hidden=true;if(timer){clearInterval(timer);timer=null}if(chan){sb.removeChannel(chan);chan=null}}
+
+function enter(){
+  $("vLoad").hidden=true;$("vLogin").hidden=true;$("vApp").hidden=false;$("who").textContent=user.email;updAcct();
+  if(!map){
+    map=L.map("map").setView([-2.0,-54.07],13);
+    streetLayer=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+    satLayer=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"© Esri"});
+    satLabels=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:19});
+  }
+  setTimeout(function(){map.invalidateSize()},200);
+  load();loadZones().then(function(){renderZoneList();drawZones()});addPendingDevice();
+  if(myId)setTimeout(startTrack,1500);
+  if(chan)sb.removeChannel(chan);
+  chan=sb.channel("devs").on("postgres_changes",{event:"*",schema:"public",table:"devices"},load).subscribe();
+  if(timer)clearInterval(timer);timer=setInterval(function(){if(user)load()},8000);
+}
+
+/* ---------- MAPA / SATÉLITE ---------- */
+$("bSat").onclick=function(){
+  satOn=!satOn;
+  if(satOn){map.removeLayer(streetLayer);map.addLayer(satLayer);map.addLayer(satLabels);$("map").classList.add("sat");$("bSat").textContent="🗺️"}
+  else{map.removeLayer(satLayer);map.removeLayer(satLabels);map.addLayer(streetLayer);$("map").classList.remove("sat");$("bSat").textContent="🛰️"}
+};
+$("bCenter").onclick=function(){
+  var s=find(sel);
+  if(s&&s.lat!=null)map.setView([s.lat,s.lng],16,{animate:true});
+  else{var b=[];devs.forEach(function(d){if(d.lat!=null)b.push([d.lat,d.lng])});if(b.length)map.fitBounds(b,{maxZoom:16,padding:[30,30]})}
+};
+
+/* ---------- DADOS ---------- */
+async function load(){
+  var r=await sb.from("devices").select("*").order("created_at");
+  if(r.error){$("err").textContent="Erro: "+r.error.message+" (rodou o SQL?)";return}
+  $("err").textContent="";devs=r.data||[];render();cmds();watchEvents();
+}
+function find(id){return devs.find(function(d){return d.id===id})}
+
+function render(){
+  var L2=$("list");L2.textContent="";
+  devs.forEach(function(d){var c=el("div","card dev"+(d.id===sel?" on":""));c.appendChild(el("div","ic","📱"));
+    var m=el("div");m.appendChild(el("div","nm",d.name));m.appendChild(el("div","mut",d.email||""));
+    var low=d.bat!=null&&d.bat<=15;
+    m.appendChild(el("div","mut"+(low?" warn":""),"Visto: "+ago(d.last_seen)+(d.bat!=null?" · 🔋 "+d.bat+"%"+(low?" ⚠️ bateria baixa":""):"")+(d.net?" · 📶 "+d.net:"")));c.appendChild(m);
+    c.onclick=function(){sel=d.id;delArm=false;histOn=false;$("histAll").hidden=true;$("delTxt").textContent="Remover da lista";render();if(d.lat!=null)map.setView([d.lat,d.lng],16)};L2.appendChild(c)});
+  Object.keys(markers).forEach(function(k){if(!find(k)){map.removeLayer(markers[k]);delete markers[k]}});
+  var b=[];devs.forEach(function(d){if(d.lat==null)return;b.push([d.lat,d.lng]);
+    var icon=L.divIcon({className:"",html:'<div class="devPin'+(d.lost?" lost":"")+'"><span>📱</span></div>',iconSize:[34,34],iconAnchor:[17,32]});
+    if(!markers[d.id])markers[d.id]=L.marker([d.lat,d.lng],{icon:icon}).addTo(map);else{animateMarker(markers[d.id],[d.lat,d.lng]);markers[d.id].setIcon(icon)}
+    var moving=false;
+    if(d.points&&d.points.length>=2){
+      var last=d.points[d.points.length-1],prev=d.points[d.points.length-2];
+      var dm=dist([prev[0],prev[1]],[last[0],last[1]]),dt=(last[2]-prev[2])/1000;
+      if(dt>0&&(dm/dt)*3.6>3)moving=true;
+    }
+    var wantMode=moving?"moving":"idle";
+    if(markers[d.id]._nameMode!==wantMode){
+      markers[d.id].unbindTooltip();
+      if(moving)markers[d.id].bindTooltip(d.name,{permanent:true,direction:"top",offset:[0,-30],className:"nameBubble"}).openTooltip();
+      else markers[d.id].bindTooltip(d.name);
+      markers[d.id]._nameMode=wantMode;
+    }
+  });
+  if(!fitted&&b.length){map.fitBounds(b,{maxZoom:16,padding:[30,30]});fitted=true}
+  if(!histOn&&line){map.removeLayer(line);line=null}
+  var s=find(sel);$("det").hidden=!s;
+  if(s){$("dName").textContent=s.name;$("dMail").textContent=s.email||"";
+    var on=s.last_seen&&Date.now()-new Date(s.last_seen)<180000;var se=$("dSeen");se.textContent="Visto pela última vez: "+ago(s.last_seen);se.className=on?"ok":"mut";
+    var low=s.bat!=null&&s.bat<=15;
+    $("dInfo").textContent=s.lat!=null?("📍 "+s.lat.toFixed(5)+", "+s.lng.toFixed(5)+" · precisão ~"+s.acc+" m"+(s.net?" · 📶 "+s.net:"")+(s.bat!=null?" · 🔋 "+s.bat+"%":"")):"Sem localização salva. Ative o rastreamento no celular.";
+    var nt=[];if(low)nt.push("⚠️ Bateria baixa");if(s.current_app_label)nt.push("▶️ Usando agora: "+s.current_app_label+(s.current_app_since?" (desde "+ago(s.current_app_since)+")":""));if(s.wifi_name)nt.push("📶 Wi-Fi: "+s.wifi_name);if(s.carrier)nt.push("📱 Operadora: "+s.carrier);
+    // apps usados: tenta ler como JSON (formato novo com detalhes); se não der, mostra texto puro (formato antigo/aviso)
+    var appData=null;
+    var extra=null;
+    if(s.app_usage){try{var parsed=JSON.parse(s.app_usage);if(Array.isArray(parsed))appData=parsed;else if(parsed&&typeof parsed==="object"){extra=parsed;if(Array.isArray(parsed.apps))appData=parsed.apps;if(parsed.msg)nt.push("📲 Apps usados: "+parsed.msg);lastHist=Array.isArray(parsed.hist)?parsed.hist:null;lastNotif=Array.isArray(parsed.notif)?parsed.notif:null}}catch(e){}}
+    if(!appData&&!extra&&s.app_usage)nt.push("📲 Apps usados: "+s.app_usage);
+    var st=(extra&&extra.stay&&extra.stay.since)?{since:+extra.stay.since,full:false}:stayInfo(s);if(st){var dm=Date.now()-st.since;nt.splice(low?1:0,0,dm<120000?"📍 Chegou neste local agora":"📍 Neste local "+(st.full?"há pelo menos ":"há ")+durTxt(dm)+" (desde "+hhmm(st.since)+")")}
+    var tk=(extra&&(extra.unlock||extra.call||extra.screen_on))?touchExact(s,extra):touchKind(s,appData);if(tk)nt.push(tk);
+    $("dNet").textContent=nt.join("\n");$("dNet").style.whiteSpace="pre-line";
+    var ab=$("appUsageBox"),ai=$("appIcons");ai.textContent="";
+    if(appData&&appData.length){
+      ab.hidden=false;
+      appData.forEach(function(a){
+        var btn=el("div","aBtn");
+        var icWrap=el("div","ic2");icWrap.appendChild(appIconEl(a,24));btn.appendChild(icWrap);
+        btn.appendChild(el("div","lb2",a.label||a.pkg||""));
+        btn.appendChild(el("div","tm",a.last||""));if(isCallApp(a))btn.appendChild(el("div","lb2","📞 recebe ligação"));
+        btn.onclick=function(){openAppDetail(a)};
+        ai.appendChild(btn);
+      });
+    } else { ab.hidden=true }
+    var nb=$("notifBox"),ni=$("notifIcons");ni.textContent="";
+    var todayNotif=(lastNotif&&lastNotif[0])?lastNotif[0]:[];
+    if(todayNotif.length){
+      nb.hidden=false;
+      todayNotif.forEach(function(a){
+        var btn=el("div","aBtn");
+        var icWrap=el("div","ic2");icWrap.appendChild(appIconEl(a,24));btn.appendChild(icWrap);
+        btn.appendChild(el("div","lb2",a.label||a.pkg||""));
+        btn.appendChild(el("div","tm",a.count+"x"));
+        btn.onclick=function(){openNotifDetail(a)};
+        ni.appendChild(btn);
+      });
+    } else { nb.hidden=true }
+    var pb=$("placesBox"),pl=$("placesList");pl.textContent="";
+    var plist=[];if(extra&&Array.isArray(extra.places))plist=extra.places.slice();
+    if(extra&&extra.stay&&extra.stay.since&&Date.now()-extra.stay.since>=120000)plist.push({la:extra.stay.la,lo:extra.stay.lo,f:+extra.stay.since,t:null});
+    if(plist.length){
+      pb.hidden=false;
+      var tot={},cnt={},nowT=new Date();
+      plist.forEach(function(pt){var k=new Date(+pt.f).toDateString();tot[k]=(tot[k]||0)+((pt.t||Date.now())-pt.f);cnt[k]=(cnt[k]||0)+1});
+      var lastDay="",ye=new Date(nowT.getTime()-864e5);
+      plist.slice().reverse().forEach(function(pt){
+        var f=new Date(+pt.f),dk=f.toDateString();
+        if(dk!==lastDay){lastDay=dk;
+          var lab=dk===nowT.toDateString()?"Hoje":dk===ye.toDateString()?"Ontem":f.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"});
+          pl.appendChild(el("div","mut amNote","📅 "+lab+" · "+cnt[dk]+(cnt[dk]===1?" local":" locais")+" · "+durTxt(tot[dk])+" no total"))}
+        var row=el("div","amSessRow");row.style.flexWrap="wrap";row.style.cursor="pointer";
+        var a1=el("div","amSessT",hhmm0(pt.f)+" – "+(pt.t?hhmm0(pt.t):"agora"));a1.style.minWidth="108px";
+        var a2=el("div","amSessD","ficou "+durTxt((pt.t||Date.now())-pt.f));
+        var gm=el("a","amSessTag use","Google Maps");gm.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(pt.la+","+pt.lo);gm.target="_blank";gm.style.textDecoration="none";gm.onclick=function(e){e.stopPropagation()};
+        var nm=el("div","mut amNote","📍 buscando o nome do local…");nm.style.cssText="flex-basis:100%;margin:0";
+        placeName(pt.la,pt.lo,function(n){nm.textContent="📍 "+(n||((+pt.la).toFixed(5)+", "+(+pt.lo).toFixed(5)))});
+        row.onclick=function(){showPlace(pt)};
+        row.appendChild(a1);row.appendChild(a2);row.appendChild(gm);row.appendChild(nm);pl.appendChild(row)});
+      pl.appendChild(el("div","mut amNote","Toque num local para ver no mapa do site. O nome vem do OpenStreetMap e pode ser só a rua."))
+    } else { pb.hidden=true }
+    var g=$("gm");g.hidden=s.lat==null;if(s.lat!=null)g.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(s.lat+","+s.lng);
+    $("lostTxt").textContent=s.lost?"Desmarcar como perdido":"Marcar como perdido";
+    $("aThis").textContent=myId===s.id?"✔ Este celular está sendo usado para rastrear":"📱 Este é o celular que estou usando agora";
+    if(!histOn&&s.points&&s.points.length>1)line=L.polyline(s.points.map(function(p){return[p[0],p[1]]}),{color:"#3dff7f",weight:4}).addTo(map)}
+}
+
+/* ---------- ÍCONES REAIS DOS APPS ---------- */
+var realIcons={
+  "com.whatsapp":"logos:whatsapp-icon",
+  "com.instagram.android":"logos:instagram-icon",
+  "com.facebook.katana":"logos:facebook",
+  "com.facebook.orca":"logos:messenger",
+  "com.zhiliaoapp.musically":"logos:tiktok-icon",
+  "com.ss.android.ugc.trill":"logos:tiktok-icon",
+  "com.twitter.android":"logos:twitter",
+  "org.telegram.messenger":"logos:telegram",
+  "com.google.android.youtube":"logos:youtube-icon",
+  "com.snapchat.android":"logos:snapchat",
+  "com.google.android.gm":"logos:google-gmail",
+  "com.android.chrome":"logos:chrome",
+  "com.spotify.music":"logos:spotify-icon",
+  "com.netflix.mediaclient":"logos:netflix-icon",
+  "com.google.android.apps.maps":"logos:google-maps"
+};
+function appIconEl(a,size){
+  size=size||24;
+  var slug=realIcons[a.pkg];
+  if(slug){
+    var img=document.createElement("img");
+    img.src="https://api.iconify.design/"+slug+".svg";
+    img.style.cssText="width:"+size+"px;height:"+size+"px;border-radius:7px;display:block";
+    img.onerror=function(){var sp=document.createElement("span");sp.style.fontSize=size+"px";sp.textContent=a.icon||"📱";img.replaceWith(sp)};
+    return img;
+  }
+  var sp=document.createElement("span");sp.style.fontSize=size+"px";sp.textContent=a.icon||"📱";return sp;
+}
+
+/* ---------- MODAL DE DETALHES DO APP (histórico de 3 dias) ---------- */
+var lastHist=null,curApp=null,curDay=0;
+function isCallApp(a){return /whatsapp|telegram|dialer|incall|phone|telefone|chamada|duo|meet|messenger|skype|signal|zoom|teams|viber|discord/i.test((a.pkg||"")+" "+(a.label||""))}
+function callNote(count,totalMin,isCall){
+  if(!isCall)return"";
+  var base="📞 Este app também recebe ligações: um horário aqui pode ser só uma chamada ou notificação, sem abrirem o app.";
+  if(count>0){var avg=totalMin/count;
+    if(avg<1)return base+"\n📊 Média de menos de 1 min por vez ("+count+" vez(es), "+totalMin+" min no total): provavelmente chamadas ou toques rápidos, não uso de verdade.";
+    return base+"\n📊 Média de "+Math.round(avg)+" min por vez ("+count+" vez(es), "+totalMin+" min no total): provavelmente abriram e usaram o app."}
+  return base+"\n📊 Sem dados de duração para diferenciar nesse dia."}
+function sessionsFor(day,pkg){
+  if(!lastHist||!lastHist[day])return [];
+  var found=lastHist[day].find(function(x){return x.pkg===pkg});
+  return found&&Array.isArray(found.sessions)?found.sessions:[];
+}
+function renderAppDay(day){
+  curDay=day;
+  document.querySelectorAll("#amDayTabs .dayTab").forEach(function(b){b.classList.toggle("on",+b.dataset.d===day)});
+  var sessions=sessionsFor(day,curApp.pkg);
+  var count=sessions.length;
+  var totalSec=sessions.reduce(function(s,x){return s+(x.d||0)},0);
+  var totalMin=Math.round(totalSec/60);
+  var avgSec=count?Math.round(totalSec/count):0;
+  $("amCount").textContent=count+"x";
+  $("amTotal").textContent=totalMin+" min";
+  $("amAvg").textContent=count?(avgSec<60?avgSec+" s":Math.round(avgSec/60)+" min"):"—";
+  var hours=new Array(24).fill(0);
+  sessions.forEach(function(s){var h=parseInt((s.t||"0:0").split(":")[0],10);if(!isNaN(h))hours[h]+=(s.d||0)});
+  var peak=0;for(var i=1;i<24;i++)if(hours[i]>hours[peak])peak=i;
+  $("amPeak").textContent=count?(peak+"h"):"—";
+  var max=Math.max.apply(null,hours)||1;
+  var ch=$("amChart");ch.textContent="";
+  hours.forEach(function(v){var bar=el("div","amBar");bar.style.height=(v?Math.max(4,Math.round(v/max*48)):2)+"px";ch.appendChild(bar)});
+  var sc=$("amSessions");sc.textContent="";
+  sessions.slice().sort(function(a,b){return (b.t||"").localeCompare(a.t||"")}).forEach(function(s){
+    var row=el("div","amSessRow");
+    row.appendChild(el("div","amSessT",s.t||""));
+    row.appendChild(el("div","amSessD",(s.d<60?(s.d||0)+" s":Math.round(s.d/60)+" min")));
+    row.appendChild(el("div","amSessTag "+(s.d<60?"quick":"use"),s.d<60?"toque rápido":"uso"));
+    sc.appendChild(row);
+  });
+  $("amEmpty").hidden=count>0;
+  var cn=$("amCall");if(cn){cn.textContent=callNote(count,totalMin,isCallApp(curApp));cn.hidden=!cn.textContent}
+}
+function openAppDetail(a){
+  curApp=a;
+  var amIconEl=$("amIcon");amIconEl.textContent="";amIconEl.appendChild(appIconEl(a,30));
+  $("amLabel").textContent=a.label||a.pkg||"";
+  var tag=$("amCallTag");if(tag)tag.hidden=!isCallApp(a);
+  renderAppDay(0);
+  $("appModal").hidden=false;
+}
+document.querySelectorAll("#amDayTabs .dayTab").forEach(function(b){b.onclick=function(){renderAppDay(+b.dataset.d)}});
+$("amClose").onclick=function(){$("appModal").hidden=true};
+$("appModal").onclick=function(e){if(e.target===$("appModal"))$("appModal").hidden=true};
+
+/* ---------- MODAL DE NOTIFICAÇÕES (histórico de 3 dias) ---------- */
+var lastNotif=null,curNotifApp=null;
+var statusLabel={na_tela:"🔔 Não lida",aberta:"✅ Mensagem aberta",sumiu:"〰️ Sumiu sem abrir",apagada:"🚫 Mensagem apagada"};
+function notifFor(day,pkg){
+  if(!lastNotif||!lastNotif[day])return null;
+  var found=lastNotif[day].find(function(x){return x.pkg===pkg});
+  return found||null;
+}
+function notifGroupInfo(it){
+  var g=it.group!==undefined?it.group:(it.isGroup!==undefined?it.isGroup:(it.is_group!==undefined?it.is_group:it.g));
+  var gname=it.groupName||it.group_name||(typeof g==="string"?g:"");
+  var isGroup=(g===true||g===1||g==="1"||g==="true"||!!gname);
+  var sender=it.sender||"";
+  /* se não vier marcado, tenta detectar: título tipo "Grupo: Fulano" ou "Grupo (3 mensagens)" */
+  if(!isGroup&&it.title){
+    var m=String(it.title).match(/^(.+?):\s+(.+)$/);
+    if(m&&it.convGroup!==false&&(it.conversation===true||it.convGroup===true)){isGroup=true;gname=m[1];sender=m[2]}
+  }
+  if(!isGroup){
+    var raw=String(it.sender||it.title||"");
+    var at=raw.match(/^(.+?)\s@\s(.+)$/);
+    if(at){isGroup=true;sender=at[1];gname=at[2]}
+    else if(it.isConversationGroup===true||it.conversationGroup===true||it.is_conversation_group===true||it.groupConversation===true){isGroup=true;gname=raw;sender=it.subText||it.sub||""}
+  }
+  if(isGroup&&!gname)gname=it.title||it.conv||it.chat||"";
+  return {isGroup:isGroup,name:gname,sender:sender};
+}
+function renderNotifDay(day){
+  document.querySelectorAll("#nmDayTabs .dayTab").forEach(function(b){b.classList.toggle("on",+b.dataset.d===day)});
+  var a=notifFor(day,curNotifApp.pkg);
+  var items=(a&&Array.isArray(a.items))?a.items:[];
+  $("nmCount").textContent=items.length+"x";
+  var hours=new Array(24).fill(0);
+  items.forEach(function(it){var h=parseInt((it.t||"0:0").split(":")[0],10);if(!isNaN(h))hours[h]++});
+  var max=Math.max.apply(null,hours)||1;
+  var ch=$("nmChart");ch.textContent="";
+  hours.forEach(function(v){var bar=el("div","amBar");bar.style.height=(v?Math.max(4,Math.round(v/max*48)):2)+"px";ch.appendChild(bar)});
+  var lc=$("nmList");lc.textContent="";
+  items.slice().sort(function(a,b){return (b.t||"").localeCompare(a.t||"")}).forEach(function(it){
+    var row=el("div","amSessRow");
+    row.style.cursor="pointer";
+    row.onclick=function(){alert(JSON.stringify(it,null,1))};
+    row.appendChild(el("div","amSessT",it.t||""));
+    var gi=notifGroupInfo(it);
+    var who=el("div","amSessD");
+    if(gi.isGroup){
+      who.appendChild(el("div","",gi.name||"(grupo sem nome)"));
+      if(gi.sender)who.appendChild(el("div","amSessSub","de "+gi.sender));
+    }else{
+      who.appendChild(el("div","",it.sender||"(sem nome)"));
+    }
+    row.appendChild(who);
+    if(gi.isGroup)row.appendChild(el("div","amSessTag grp","👥 Grupo"));
+    var st=it.status||"na_tela";
+    row.appendChild(el("div","amSessTag "+(st==="aberta"?"use":"quick"),statusLabel[st]||st));
+    lc.appendChild(row);
+  });
+  $("nmEmpty").hidden=items.length>0;
+}
+function openNotifDetail(a){
+  curNotifApp=a;
+  var nmIconEl=$("nmIcon");nmIconEl.textContent="";nmIconEl.appendChild(appIconEl(a,30));
+  $("nmLabel").textContent=a.label||a.pkg||"";
+  renderNotifDay(0);
+  $("notifModal").hidden=false;
+}
+document.querySelectorAll("#nmDayTabs .dayTab").forEach(function(b){b.onclick=function(){renderNotifDay(+b.dataset.d)}});
+$("nmClose").onclick=function(){$("notifModal").hidden=true};
+$("notifModal").onclick=function(e){if(e.target===$("notifModal"))$("notifModal").hidden=true};
+
+/* ---------- HISTÓRICO POR DIA ---------- */
+$("histGo").onclick=function(){
+  var s=find(sel);if(!s||!s.points||!s.points.length){alert("Sem pontos salvos ainda.");return}
+  var val=$("histDate").value;if(!val){alert("Escolha uma data.");return}
+  var filt=s.points.filter(function(p){return new Date(p[2]).toISOString().slice(0,10)===val});
+  if(line){map.removeLayer(line);line=null}
+  if(filt.length>1){line=L.polyline(filt.map(function(p){return[p[0],p[1]]}),{color:"#3dff7f",weight:4}).addTo(map);map.fitBounds(line.getBounds(),{maxZoom:16,padding:[30,30]});histOn=true;$("histAll").hidden=false}
+  else alert("Sem pontos salvos nesse dia. O histórico guarda só os pontos mais recentes.");
+};
+$("histAll").onclick=function(){histOn=false;$("histAll").hidden=true;render()};
+
+/* ---------- BOTÕES ---------- */
+$("bAdd").onclick=function(){$("addBox").hidden=!$("addBox").hidden};
+$("bSave").onclick=async function(){var n=$("nName").value.trim();if(!n)return;
+  var r=await sb.from("devices").insert({name:n,email:$("nMail").value.trim()||user.email}).select().single();
+  if(r.error){$("err").textContent="Erro: "+r.error.message;return}
+  $("nName").value="";$("nMail").value="";$("addBox").hidden=true;sel=r.data.id;load()};
+$("aRing").onclick=function(){sb.from("devices").update({ring:Date.now()}).eq("id",sel).then(load)};
+$("aLost").onclick=function(){var d=find(sel);if(d.lost)sb.from("devices").update({lost:false}).eq("id",sel).then(load);else $("lostBox").hidden=!$("lostBox").hidden};
+$("lOk").onclick=function(){sb.from("devices").update({lost:true,lost_msg:$("lMsg").value.trim()}).eq("id",sel).then(function(){$("lostBox").hidden=true;load()})};
+$("aDel").onclick=function(){if(!delArm){delArm=true;$("delTxt").textContent="Toque de novo para confirmar";return}
+  var id=sel;if(myId===id)stopTrack();sel=null;delArm=false;sb.from("devices").delete().eq("id",id).then(load)};
+$("aThis").onclick=function(){if(myId===sel)return;myId=sel;try{localStorage.setItem("meuId",myId)}catch(e){}
+  try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}startTrack();render()};
+
+/* ---------- NO CELULAR RASTREADO ---------- */
+function beep(){if(!ac)return;var n=0,iv=setInterval(function(){var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=n%2?880:660;g.gain.value=.5;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.35);if(navigator.vibrate)navigator.vibrate(300);if(++n>=40)clearInterval(iv)},500)}
+function cmds(){if(myId&&!find(myId)){stopTrack();return}var d=myId&&find(myId);if(!d)return;
+  var r=Number(d.ring||0);if(lastRing===null)lastRing=r;else if(r>lastRing){lastRing=r;beep()}
+  $("lost").style.display=d.lost?"flex":"none";$("lostMsg").textContent=d.lost_msg||""}
+function dist(a,b){var R=6371000,p=Math.PI/180,x=Math.sin((b[0]-a[0])*p/2),y=Math.sin((b[1]-a[1])*p/2);return 2*R*Math.asin(Math.sqrt(x*x+Math.cos(a[0]*p)*Math.cos(b[0]*p)*y*y))}
+function netLabel(){var c=navigator.connection;if(!navigator.onLine)return"Sem internet";if(!c)return"Internet";
+  var t={wifi:"Wi-Fi",cellular:"Dados móveis",ethernet:"Cabo",bluetooth:"Bluetooth",none:"Sem internet"}[c.type]||"";
+  var e=c.effectiveType?c.effectiveType.toUpperCase():"";return(t||"Internet")+(e?" ("+e+")":"")}
+async function save(pos){
+  var c=[pos.coords.latitude,pos.coords.longitude],now=Date.now();
+  if(lastPt&&now-lastSave<6000&&dist(lastPt,c)<10)return;lastSave=now;lastPt=c;
+  var d=find(myId),pts=(d&&d.points)?d.points.slice():[];pts.push([+c[0].toFixed(6),+c[1].toFixed(6),now]);if(pts.length>300)pts.shift();
+  var bat=null;try{if(navigator.getBattery)bat=Math.round((await navigator.getBattery()).level*100)}catch(e){}
+  var net=netLabel();
+  await sb.from("devices").update({lat:c[0],lng:c[1],acc:Math.round(pos.coords.accuracy),bat:bat,net:net,last_seen:new Date(now).toISOString(),points:pts}).eq("id",myId);
+}
+function startTrack(){
+  if(!myId||!navigator.geolocation||watchId!==null)return;
+  $("bar").style.display="block";$("bar").style.background="var(--ok)";$("bar").textContent="📡 Este celular está compartilhando a localização";
+  watchId=navigator.geolocation.watchPosition(save,function(e){$("bar").style.background="var(--bad)";$("bar").textContent=e.code===1?"Permissão de localização negada":"Sem sinal de localização"},{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
+  try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(l){lock=l}).catch(function(){})}catch(e){}
+}
+function stopTrack(){if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;try{if(lock)lock.release()}catch(e){}$("bar").style.display="none";$("lost").style.display="none";myId=null;try{localStorage.removeItem("meuId")}catch(e){}}
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&watchId!==null&&navigator.wakeLock)navigator.wakeLock.request("screen").then(function(l){lock=l}).catch(function(){})});
+
+/* ---------- NOVAS FUNÇÕES: distância, reaparecer, zona segura, PDF ---------- */
+/* ---------- MOVIMENTO SUAVE DO PINO ---------- */
+function animateMarker(marker,to){
+  var from=marker.getLatLng(),fromA=[from.lat,from.lng];
+  if(Math.abs(fromA[0]-to[0])<0.0000005&&Math.abs(fromA[1]-to[1])<0.0000005)return;
+  if(marker._moveRAF)cancelAnimationFrame(marker._moveRAF);
+  var dur=5500,t0=performance.now();
+  function step(now){
+    var p=Math.min(1,(now-t0)/dur);
+    marker.setLatLng([fromA[0]+(to[0]-fromA[0])*p,fromA[1]+(to[1]-fromA[1])*p]);
+    if(p<1)marker._moveRAF=requestAnimationFrame(step);else marker._moveRAF=null;
+  }
+  marker._moveRAF=requestAnimationFrame(step);
+}
+
+var seenPrev={},zoneIn={},zoneCircles={},zones=[];
+document.addEventListener("click",function(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},{once:true});
+
+function alertBeep(){try{if(!ac)return;if(ac.state==="suspended")ac.resume();var n=0,iv=setInterval(function(){var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=n%2?880:660;g.gain.value=.5;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.3);if(navigator.vibrate)navigator.vibrate(250);if(++n>=6)clearInterval(iv)},450)}catch(e){}}
+function showAlert(msg){var b=$("alertBox");b.textContent=msg+"  (toque para fechar)";b.hidden=false;alertBeep()}
+$("alertBox").onclick=function(){$("alertBox").hidden=true};
+
+/* ---------- ZONAS SEGURAS (Supabase, várias por celular) ---------- */
+async function loadZones(){
+  var r=await sb.from("zones").select("*").order("created_at");
+  if(r.error){console.warn("zones:",r.error.message);zones=[];return}
+  zones=r.data||[];
+}
+function zonesFor(id){return zones.filter(function(z){return z.device_id===id})}
+
+function watchEvents(){
+  devs.forEach(function(d){
+    var t=d.last_seen?new Date(d.last_seen).getTime():0,p=seenPrev[d.id];
+    if(p&&t&&t-p>15*60000&&Date.now()-t<5*60000)showAlert("📱 "+d.name+" voltou a aparecer! Ficou "+Math.round((t-p)/60000)+" min sem enviar dados.");
+    if(t)seenPrev[d.id]=t;
+    if(d.lat==null)return;
+    zonesFor(d.id).forEach(function(z){
+      if(!z.active)return;
+      var key=d.id+"_"+z.id;
+      var inside=dist([z.lat,z.lng],[d.lat,d.lng])<=z.radius;
+      var prevIn=zoneIn[key];
+      if(prevIn!==undefined&&prevIn!==inside)showAlert(inside?("📍 "+d.name+" chegou em "+z.name):("📍 "+d.name+" saiu de "+z.name));
+      zoneIn[key]=inside;
+    });
+  });
+}
+
+function drawZones(){
+  Object.keys(zoneCircles).forEach(function(k){if(map)map.removeLayer(zoneCircles[k])});
+  zoneCircles={};
+  if(!map||!sel)return;
+  zonesFor(sel).forEach(function(z){
+    if(!z.active)return;
+    zoneCircles[z.id]=L.circle([z.lat,z.lng],{radius:z.radius,color:"#3dff7f",weight:2,fillOpacity:.08}).addTo(map).bindTooltip(z.name);
+  });
+}
+function renderZoneList(){
+  var L2=$("zoneList");L2.textContent="";
+  if(!sel){return}
+  zonesFor(sel).forEach(function(z){
+    var row=el("div","card");row.style.margin="0 0 6px";row.style.padding="10px 12px";row.style.display="flex";row.style.alignItems="center";row.style.gap="8px";
+    var info=el("div");info.style.flex="1";
+    info.appendChild(el("div","nm",z.name));
+    info.appendChild(el("div","mut",z.radius+" m"+(z.active?"":" · desativada")));
+    row.appendChild(info);
+    var bTog=el("button",0,z.active?"Desativar":"Ativar");bTog.style.padding="6px 10px";
+    bTog.onclick=function(){sb.from("zones").update({active:!z.active}).eq("id",z.id).then(function(){loadZones().then(function(){renderZoneList();drawZones()})})};
+    var bDel=el("button","bad",0);bDel.textContent="🗑️";bDel.style.padding="6px 10px";
+    bDel.onclick=function(){sb.from("zones").delete().eq("id",z.id).then(function(){loadZones().then(function(){renderZoneList();drawZones()})})};
+    row.appendChild(bTog);row.appendChild(bDel);L2.appendChild(row);
+  });
+}
+var _render=render;render=function(){_render();drawZones();renderZoneList()};
+
+$("aZone").onclick=function(){renderZoneList();$("zoneBox").hidden=!$("zoneBox").hidden};
+$("zSave").onclick=async function(){
+  var s=find(sel);if(!s||s.lat==null){alert("Esse celular ainda não tem localização salva.");return}
+  var name=$("zName").value.trim();if(!name){alert("Dê um nome pra zona (ex.: Casa).");return}
+  var r=parseInt($("zR").value,10);if(!r||r<50)r=500;
+  var ins=await sb.from("zones").insert({device_id:sel,name:name,lat:s.lat,lng:s.lng,radius:r,active:true});
+  if(ins.error){alert("Erro: "+ins.error.message+" (criou a tabela 'zones'?)");return}
+  $("zName").value="";$("zR").value="";
+  await loadZones();renderZoneList();drawZones();
+};
+
+$("aDist").onclick=function(){
+  var s=find(sel),b=$("distBox");b.hidden=false;
+  if(!s||s.lat==null){b.textContent="Esse celular ainda não tem localização salva.";return}
+  if(!navigator.geolocation){b.textContent="Seu navegador não tem localização.";return}
+  b.textContent="Pegando a sua localização…";
+  navigator.geolocation.getCurrentPosition(function(pos){
+    var m=dist([pos.coords.latitude,pos.coords.longitude],[s.lat,s.lng]);
+    b.textContent="📏 "+(m<1000?Math.round(m)+" m":(m/1000).toFixed(2)+" km")+" de você (posição do celular: "+ago(s.last_seen)+")";
+  },function(){b.textContent="Não consegui pegar a sua localização. Permita o acesso no navegador."},{enableHighAccuracy:true,timeout:15000});
+};
+
+/* ---------- MODO PERSEGUIÇÃO ---------- */
+var chaseOn=false,chasePrevPt=null,chaseZoomed=false;
+function bearingTxt(a,b){
+  var dy=b[1]-a[1],dx=b[0]-a[0],ang=Math.atan2(dy,dx)*180/Math.PI;ang=(ang+360)%360;
+  var dirs=["↑ N","↗ NE","→ L","↘ SE","↓ S","↙ SO","← O","↖ NO"];
+  return dirs[Math.round(ang/45)%8];
+}
+function updateChase(){
+  if(!chaseOn)return;
+  var s=find(sel);if(!s||s.lat==null)return;
+  if(map){
+    if(!chaseZoomed){map.setView([s.lat,s.lng],Math.max(map.getZoom(),16),{animate:true,duration:0.4});chaseZoomed=true}
+    else map.panTo([s.lat,s.lng],{animate:true,duration:0.3,easeLinearity:0.4});
+  }
+  var pts=s.points||[];
+  if(pts.length>=2){
+    var last=pts[pts.length-1],prev=pts[pts.length-2];
+    var dm=dist([prev[0],prev[1]],[last[0],last[1]]),dt=(last[2]-prev[2])/1000;
+    var kmh=dt>0?(dm/dt)*3.6:0;
+    $("chaseSpeed").textContent="🚗 ~"+kmh.toFixed(0)+" km/h";
+    $("chaseDir").textContent=bearingTxt([prev[0],prev[1]],[last[0],last[1]]);
+    if(chasePrevPt&&dist(chasePrevPt,[last[0],last[1]])>5&&kmh>3&&(!chasePrevPt._moving))showAlert("🚨 "+s.name+" está se movendo!");
+    chasePrevPt=[last[0],last[1]];
+  }else{$("chaseSpeed").textContent="🚗 —";$("chaseDir").textContent="—"}
+}
+$("aChase").onclick=function(){
+  if(!sel){alert("Selecione um celular primeiro.");return}
+  chaseOn=!chaseOn;chasePrevPt=null;chaseZoomed=false;
+  $("chaseTxt").textContent=chaseOn?"(ligado)":"";
+  $("chaseBar").hidden=!chaseOn;
+  if(chaseOn)updateChase();
+};
+var _cmds=cmds;cmds=function(){_cmds();updateChase()};
+
+$("aPdf").onclick=function(){
+  var s=find(sel);if(!s)return;
+  if(!window.jspdf){alert("A biblioteca de PDF não carregou. Verifique a internet e recarregue a página.");return}
+  var pts=(s.points||[]).slice().reverse();
+  if(!pts.length){alert("Sem pontos salvos ainda.");return}
+  var doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),y=20;
+  doc.setFontSize(16);doc.text("Histórico de localização",10,y);y+=9;
+  doc.setFontSize(11);doc.text("Celular: "+s.name+(s.email?" ("+s.email+")":""),10,y);y+=6;
+  doc.text("Gerado em: "+new Date().toLocaleString("pt-BR")+" - "+pts.length+" ponto(s)",10,y);y+=9;
+  doc.setFontSize(10);doc.setFont(undefined,"bold");
+  doc.text("Data / hora",10,y);doc.text("Local (latitude, longitude)",62,y);doc.text("Mapa",150,y);y+=6;
+  doc.setFont(undefined,"normal");
+  pts.forEach(function(p){
+    if(y>280){doc.addPage();y=20}
+    doc.text(new Date(p[2]).toLocaleString("pt-BR"),10,y);
+    doc.text(Number(p[0]).toFixed(5)+", "+Number(p[1]).toFixed(5),62,y);
+    doc.textWithLink("Abrir no Google Maps",150,y,{url:"https://www.google.com/maps/search/?api=1&query="+p[0]+","+p[1]});
+    y+=6;
+  });
+  doc.save("historico-"+String(s.name).replace(/[^a-z0-9]+/gi,"-")+".pdf");
+};
+
+/* ---------- CONTAS SALVAS NESTE APARELHO ---------- */
+var switching=false;
+function getAccts(){try{return JSON.parse(localStorage.getItem("accts")||"[]")||[]}catch(e){return[]}}
+function setAccts(a){try{localStorage.setItem("accts",JSON.stringify(a))}catch(e){}}
+function saveAcct(s){var e=(s.user.email||"").toLowerCase();if(!e)return;var l=getAccts(),i=l.findIndex(function(x){return x.e===e}),o={e:e,a:s.access_token,r:s.refresh_token};if(i>=0)l[i]=o;else l.push(o);setAccts(l)}
+function curEmail(){return((user&&user.email)||"").toLowerCase()}
+function updAcct(){var e=(user&&user.email)||"";$("who").textContent=e;$("acctAv").textContent=(e[0]||"?").toUpperCase();$("bCancelAdd").hidden=true}
+function resetChan(){if(chan){sb.removeChannel(chan)}chan=sb.channel("devs"+Date.now()).on("postgres_changes",{event:"*",schema:"public",table:"devices"},load).subscribe()}
+function resetFor(){
+  sel=null;devs=[];zones=[];zoneIn={};seenPrev={};histOn=false;fitted=false;lastHist=null;lastNotif=null;
+  $("histAll").hidden=true;$("det").hidden=true;
+  render();resetChan();load();loadZones().then(function(){renderZoneList();drawZones()});addPendingDevice();
+}
+function renderAccts(){
+  var box=$("acctList");box.textContent="";var cur=curEmail();
+  getAccts().forEach(function(o){
+    var on=o.e===cur;
+    var row=el("div","");row.style.cssText="display:flex;align-items:center;gap:10px;background:#070b09;border:"+(on?"1.5px solid var(--pri)":"1px solid var(--bd)")+";border-radius:12px;padding:8px;margin-bottom:6px;cursor:pointer";
+    var av=el("div","",(o.e[0]||"?").toUpperCase());av.style.cssText="width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0;"+(on?"background:var(--pri);color:#03140a":"background:#0d140f;border:1px solid var(--bd)");
+    var t=el("div","");t.style.cssText="flex:1;min-width:0";
+    var a1=el("div","",o.e);a1.style.cssText="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+    var a2=el("div","mut",on?"em uso agora":"toque para entrar sem senha");a2.style.fontSize="11px";if(on)a2.style.color="var(--pri)";
+    t.appendChild(a1);t.appendChild(a2);row.appendChild(av);row.appendChild(t);
+    row.onclick=function(){switchAcct(o)};box.appendChild(row)});
+}
+async function switchAcct(o){
+  if(o.e===curEmail()){$("acctModal").hidden=true;return}
+  switching=true;stopTrack();
+  var r;try{r=await sb.auth.setSession({access_token:o.a,refresh_token:o.r})}catch(e){r={error:e}}
+  switching=false;
+  if(!r||r.error||!r.data||!r.data.session){setAccts(getAccts().filter(function(x){return x.e!==o.e}));renderAccts();alert("Essa conta pediu login de novo. Use ＋ Adicionar outra conta.");return}
+  user=r.data.session.user;saveAcct(r.data.session);updAcct();$("acctModal").hidden=true;resetFor();
+}
+async function leaveCurrent(autoSwitch){
+  var cur=curEmail();setAccts(getAccts().filter(function(x){return x.e!==cur}));
+  stopTrack();switching=true;
+  try{await sb.auth.signOut({scope:"local"})}catch(e){}
+  switching=false;$("acctModal").hidden=true;
+  var rest=getAccts();
+  if(autoSwitch&&rest.length){user=null;switchAcct(rest[0])}
+  else{user=null;entered=false;leave()}
+}
+$("acctBtn").onclick=function(){renderAccts();$("acctModal").hidden=false};
+$("acClose").onclick=function(){$("acctModal").hidden=true};
+$("acctModal").onclick=function(e){if(e.target===$("acctModal"))$("acctModal").hidden=true};
+$("acOutOne").onclick=function(){leaveCurrent(true)};
+$("acOutAll").onclick=async function(){
+  setAccts([]);stopTrack();switching=true;
+  try{await sb.auth.signOut({scope:"local"})}catch(e){}
+  switching=false;$("acctModal").hidden=true;user=null;entered=false;leave();
+};
+$("acAdd").onclick=function(){
+  $("acctModal").hidden=true;stopTrack();entered=false;leave();
+  $("signBox").hidden=true;$("loginBox").hidden=false;$("em").value="";$("pw").value="";$("msg").textContent="";$("bCancelAdd").hidden=false;
+};
+$("bCancelAdd").onclick=function(){$("bCancelAdd").hidden=true;if(user){entered=true;enter()}};
+</script>
+</body>
+</html>
