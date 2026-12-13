@@ -57,6 +57,8 @@ a.btn{display:block;text-align:center;text-decoration:none;background:var(--pri)
 .appIcons{display:flex;flex-wrap:wrap;gap:8px}
 .appIcons .aBtn{background:#0d140f;border:1px solid var(--bd);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;min-width:60px}
 .appIcons .aBtn:active{border-color:var(--pri)}
+.appIcons .aBtn.nowApp{border-color:var(--pri);box-shadow:0 0 10px rgba(61,255,127,.45)}
+.appIcons .aBtn.nowApp .lb2{color:var(--pri);font-weight:700}
 .appIcons .aBtn .ic2{font-size:24px}
 .appIcons .aBtn .lb2{font-size:10px;color:var(--mut);max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .appIcons .aBtn .tm{font-size:11px;color:var(--pri);font-weight:600}
@@ -91,6 +93,16 @@ a.btn{display:block;text-align:center;text-decoration:none;background:var(--pri)
 .amSessTag.grp{background:#1a2440;color:#7aa2ff}
 .amSessSub{font-size:12px;color:var(--mut);opacity:.8;margin-top:2px}
 .amNote{font-size:11px;margin-top:10px}
+/* ---- histórico sem internet ---- */
+.act.offBtn{color:var(--pri);font-weight:600}
+#offBox{border:1px solid var(--pri);border-radius:18px;padding:12px;margin:4px 0 8px;background:#050806}
+.offTabs{display:flex;gap:6px;margin:8px 0}
+.offTab{flex:1;padding:9px 4px;font-size:13px;border-radius:999px}
+.offTab.on{background:var(--pri);color:#03140a;border-color:var(--pri);font-weight:700}
+.offRow{border:1px solid var(--bd);border-radius:14px;padding:10px 12px;margin-top:8px;cursor:pointer;background:#0d140f}
+.offRow.on{border-color:var(--pri);background:rgba(61,255,127,.08)}
+.offRow .t{font-weight:700;color:var(--pri);font-size:15px}
+.offRow .s{font-size:12px;color:var(--mut);margin-top:3px}
 </style>
 </head>
 <body>
@@ -142,6 +154,8 @@ a.btn{display:block;text-align:center;text-decoration:none;background:var(--pri)
     <a id="gm" class="btn" href="#" target="_blank" rel="noopener" hidden>Abrir no Google Maps</a>
     <div class="hist"><input id="histDate" type="date"><button id="histGo">Ver dia</button></div>
     <button class="act" id="histAll" hidden>↩️ Ver trajeto completo</button>
+    <button class="act offBtn" id="aOff">📴 Histórico sem internet <span class="mut" id="offTxt"></span></button>
+    <div id="offBox" hidden></div>
     <div id="distBox" style="margin:6px 0;font-size:14px" hidden></div>
     <button class="act" id="aDist">📏 Distância até você</button>
     <button class="act" id="aZone">📍 Zonas seguras</button>
@@ -153,7 +167,7 @@ a.btn{display:block;text-align:center;text-decoration:none;background:var(--pri)
     </div>
     <button class="act" id="aChase">🚨 Modo perseguição <span class="mut" id="chaseTxt"></span></button>
     <button class="act" id="aPdf">⬇️ Exportar em PDF</button>
-    <button class="act" id="aRing">🔊 Tocar som</button>
+    <button class="act" id="aRing">🔊 Tocar celular</button>
     <button class="act" id="aLost">🔒 <span id="lostTxt">Marcar como perdido</span></button>
     <div id="lostBox" hidden><input id="lMsg" placeholder="Mensagem na tela (ex.: ligue para 94 9...)"><button class="bad" id="lOk" style="width:100%">Confirmar</button></div>
     <button class="act" id="aThis">📱 Este é o celular que estou usando agora</button>
@@ -186,9 +200,14 @@ a.btn{display:block;text-align:center;text-decoration:none;background:var(--pri)
     <div class="amSectionLbl">Uso por hora</div>
     <div class="amChart" id="amChart"></div>
     <div class="amChartAxis"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>
-    <div class="amSectionLbl">Sessões (início, duração)</div>
+    <div class="amSectionLbl" id="amSessLbl">Sessões (início, duração)</div>
     <div id="amSessions"></div>
     <div class="mut" id="amEmpty" hidden style="margin-top:8px">Sem uso registrado nesse dia.</div>
+    <div id="amCallsBox" hidden>
+      <div class="amSectionLbl" style="color:#ffb300">📞 Histórico de chamadas</div>
+      <div id="amCalls"></div>
+      <div class="mut" id="amCallsEmpty" hidden style="margin-top:8px">Nenhuma chamada nesse dia.</div>
+    </div>
     <div class="mut amNote">⏱️ Os dias mais antigos (depois de 3) somem sozinhos.</div>
   </div>
 </div>
@@ -221,10 +240,22 @@ a.btn{display:block;text-align:center;text-decoration:none;background:var(--pri)
     <div class="modalHead"><span class="nm">Contas neste aparelho</span><button id="acClose">✕</button></div>
     <div id="acctList"></div>
     <button id="acAdd" style="width:100%;margin-top:6px;border:1px dashed var(--pri);color:var(--pri);background:transparent">＋ Adicionar outra conta</button>
+    <button id="acPin" style="width:100%;margin-top:8px">🔐 PIN de segurança: <span id="acPinTxt">desligado</span></button>
     <div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--bd);margin-top:14px;padding-top:10px">
       <button id="acOutOne" style="background:transparent;border:0;color:var(--bad);padding:6px 2px;font-size:13px">Sair desta conta</button>
       <button id="acOutAll" style="background:transparent;border:0;color:var(--bad);padding:6px 2px;font-size:13px">Sair de todas</button>
     </div>
+  </div>
+</div>
+
+<!-- MODAL DO PIN -->
+<div id="pinModal" class="modalOverlay" hidden style="z-index:10001">
+  <div class="modalBox">
+    <div class="modalHead"><span class="nm" id="pinTitle">Digite o PIN</span><button id="pinClose">✕</button></div>
+    <input id="pinIn" type="password" inputmode="numeric" maxlength="8" placeholder="PIN (4 a 8 números)" autocomplete="off">
+    <input id="pinIn2" type="password" inputmode="numeric" maxlength="8" placeholder="Repita o PIN" autocomplete="off" hidden>
+    <div class="mut" id="pinMsg" style="min-height:18px;margin-bottom:8px"></div>
+    <button class="pri" id="pinOk" style="width:100%">Confirmar</button>
   </div>
 </div>
 
@@ -272,12 +303,15 @@ function showPlace(pt){
     map.setView([pt.la,pt.lo],17);
     $("map").scrollIntoView({behavior:"smooth",block:"start"})}catch(e){}}
 function hhmm0(t){return new Date(+t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}
+function timeMins(t){var m=/^(\d{1,2}):(\d{1,2})/.exec(t||"");return m?(+m[1]*60+ +m[2]):-1}
+function padT(t){var m=/^(\d{1,2}):(\d{1,2})/.exec(t||"");return m?(("0"+m[1]).slice(-2)+":"+("0"+m[2]).slice(-2)):(t||"")}
+function dayDateLbl(off){var d=new Date();d.setDate(d.getDate()-off);return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}
+document.querySelectorAll(".dayTab").forEach(function(b){var off=+b.dataset.d,base=b.textContent;b.textContent=base+" · "+dayDateLbl(off)});
 function durTxt(ms){var m=Math.round(ms/60000);if(m<1)return"menos de 1 min";if(m<60)return m+" min";var h=Math.floor(m/60),r=m%60;if(h<24)return h+" h"+(r?" "+r+" min":"");return Math.floor(h/24)+" dia(s) "+(h%24)+" h"}
-function stayInfo(d){var p=d.points;if(!p||p.length<2||d.lat==null)return null;var n=p.length-1,ref=[p[n][0],p[n][1]],rad=Math.max(40,Math.min(d.acc||0,100)),i=n,start=n,out=0,brk=false;
-  while(i>0){i--;if(dist([p[i][0],p[i][1]],ref)<=rad){start=i;out=0}else{out++;if(out>=2){brk=true;break}}}
+function stayInfo(d){var p=d.points;if(!p||p.length<2||d.lat==null)return null;var n=p.length-1,ref=[p[n][0],p[n][1]],rad=Math.max(100,Math.min(d.acc||0,200)),i=n,start=n,out=0,brk=false;
+  while(i>0){i--;if(dist([p[i][0],p[i][1]],ref)<=rad){start=i;out=0}else{out++;if(out>=3){brk=true;break}}}
   return{since:p[start][2],full:!brk}}
 function touchExact(s,x){var out=[];var la=s.last_active?new Date(s.last_active).getTime():0;
-  if(la)out.push("👆 Última vez que usaram o celular (desbloqueado): "+ago(s.last_active)+" ("+new Date(s.last_active).toLocaleString("pt-BR")+")");
   var so=x.screen_on?new Date(x.screen_on).getTime():0;
   if(so&&so>la+5000)out.push("💡 A tela acendeu às "+hhmm(so)+" sem desbloquear (notificação ou ligação tocando)");
   if(x.call&&x.call.start){var cs=new Date(x.call.start).getTime(),ce=x.call.end?new Date(x.call.end).getTime():0;
@@ -341,7 +375,9 @@ function enter(){
   }
   setTimeout(function(){map.invalidateSize()},200);
   load();loadZones().then(function(){renderZoneList();drawZones()});addPendingDevice();
-  if(myId)setTimeout(startTrack,1500);
+  /* Antes isso reativava sozinho o compartilhamento de localização pelo navegador
+     toda vez que o site era aberto (mesmo só pra consultar). Agora só liga de novo
+     se a pessoa apertar "Este celular está sendo usado para rastrear" de novo. */
   if(chan)sb.removeChannel(chan);
   chan=sb.channel("devs").on("postgres_changes",{event:"*",schema:"public",table:"devices"},load).subscribe();
   if(timer)clearInterval(timer);timer=setInterval(function(){if(user)load()},8000);
@@ -395,26 +431,82 @@ function render(){
   if(!fitted&&b.length){map.fitBounds(b,{maxZoom:16,padding:[30,30]});fitted=true}
   if(!histOn&&line){map.removeLayer(line);line=null}
   var s=find(sel);$("det").hidden=!s;
-  if(s){$("dName").textContent=s.name;$("dMail").textContent=s.email||"";
-    var on=s.last_seen&&Date.now()-new Date(s.last_seen)<180000;var se=$("dSeen");se.textContent="Visto pela última vez: "+ago(s.last_seen);se.className=on?"ok":"mut";
-    var low=s.bat!=null&&s.bat<=15;
-    $("dInfo").textContent=s.lat!=null?("📍 "+s.lat.toFixed(5)+", "+s.lng.toFixed(5)+" · precisão ~"+s.acc+" m"+(s.net?" · 📶 "+s.net:"")+(s.bat!=null?" · 🔋 "+s.bat+"%":"")):"Sem localização salva. Ative o rastreamento no celular.";
-    var nt=[];if(low)nt.push("⚠️ Bateria baixa");if(s.current_app_label)nt.push("▶️ Usando agora: "+s.current_app_label+(s.current_app_since?" (desde "+ago(s.current_app_since)+")":""));if(s.wifi_name)nt.push("📶 Wi-Fi: "+s.wifi_name);if(s.carrier)nt.push("📱 Operadora: "+s.carrier);
+  if(s){
     // apps usados: tenta ler como JSON (formato novo com detalhes); se não der, mostra texto puro (formato antigo/aviso)
     var appData=null;
     var extra=null;
-    if(s.app_usage){try{var parsed=JSON.parse(s.app_usage);if(Array.isArray(parsed))appData=parsed;else if(parsed&&typeof parsed==="object"){extra=parsed;if(Array.isArray(parsed.apps))appData=parsed.apps;if(parsed.msg)nt.push("📲 Apps usados: "+parsed.msg);lastHist=Array.isArray(parsed.hist)?parsed.hist:null;lastNotif=Array.isArray(parsed.notif)?parsed.notif:null}}catch(e){}}
+    if(s.app_usage){try{var parsed=JSON.parse(s.app_usage);if(Array.isArray(parsed))appData=parsed;else if(parsed&&typeof parsed==="object"){extra=parsed;if(Array.isArray(parsed.apps))appData=parsed.apps;lastExtra=parsed;lastHist=Array.isArray(parsed.hist)?parsed.hist:null;lastNotif=Array.isArray(parsed.notif)?parsed.notif:null}}catch(e){}}
+    var inCall=!!(extra&&extra.call&&extra.call.active);
+    var laT=s.last_active?new Date(s.last_active).getTime():0;
+    var onlineNow=laT&&(Date.now()-laT<120000);
+    var liveNow=!!(onlineNow||(s.last_seen&&Date.now()-new Date(s.last_seen)<180000));
+    var dn=$("dName");dn.textContent="";
+    var dot=el("span");dot.style.cssText="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:"+(onlineNow?"var(--ok)":"#4ea1ff");
+    var nmSpan=el("span",0,s.name);nmSpan.style.color=onlineNow?"var(--ok)":"";
+    dn.appendChild(dot);dn.appendChild(nmSpan);
+    if(inCall){
+      var who=(extra.call.who||extra.call.number)?(" ("+(extra.call.who||extra.call.number)+")"):"";
+      var ct=el("span",0," 📞 Em ligação agora"+who);ct.style.cssText="color:#ffb300;font-size:13px;font-weight:600;margin-left:6px";dn.appendChild(ct)
+    }
+    $("dMail").textContent=s.email||"";
+    var statusLine=el("div");statusLine.style.cssText="font-size:13px;margin:4px 0 0 15px;color:"+(onlineNow?"var(--ok)":"#4ea1ff");
+    statusLine.textContent=onlineNow?"Online agora":(s.last_active?("Desbloquearam o celular pela última vez "+ago(s.last_active)+", às "+new Date(s.last_active).toLocaleString("pt-BR")):"");
+    var oldStatus=document.getElementById("dStatusLine");if(oldStatus)oldStatus.remove();
+    statusLine.id="dStatusLine";dn.insertAdjacentElement("afterend",statusLine);
+    var on=s.last_seen&&Date.now()-new Date(s.last_seen)<180000;var se=$("dSeen");se.textContent="Visto pela última vez: "+ago(s.last_seen);se.className=on?"ok":"mut";
+    var low=s.bat!=null&&s.bat<=15;
+    var locMinOld=s.last_seen?Math.round((Date.now()-new Date(s.last_seen))/60000):null;
+    var locStale=locMinOld!=null&&locMinOld>=3;
+    $("dInfo").textContent=s.lat!=null?("📍 "+s.lat.toFixed(5)+", "+s.lng.toFixed(5)+" · precisão ~"+s.acc+" m"+(s.net?" · 📶 "+s.net:"")+(s.bat!=null?" · 🔋 "+s.bat+"%":"")):"Sem localização salva. Ative o rastreamento no celular.";
+    $("dInfo").className="mut"+(locStale?" warn":"");
+    var oldStale=document.getElementById("dStaleWarn");if(oldStale)oldStale.remove();
+    if(s.lat!=null&&locStale){
+      var staleEl=el("div","warn",(locMinOld<60?"⚠️ Esse ponto é de há "+locMinOld+" min, pode não ser o lugar atual.":"⚠️ Esse ponto é de "+ago(s.last_seen)+", pode não ser o lugar atual.")+" Provável causa: a tela do celular rastreado apagou ou o site foi fechado lá — enquanto isso, o GPS fica parado.");
+      staleEl.id="dStaleWarn";staleEl.style.cssText="margin-top:4px;font-size:13px";
+      $("dInfo").insertAdjacentElement("afterend",staleEl);
+    }
+    var nt=[];if(low)nt.push("⚠️ Bateria baixa");if(s.wifi_name)nt.push("📶 Wi-Fi: "+s.wifi_name);if(s.carrier)nt.push("📱 Operadora: "+s.carrier);
+    if(extra&&extra.msg)nt.push("📲 Apps usados: "+extra.msg);
     if(!appData&&!extra&&s.app_usage)nt.push("📲 Apps usados: "+s.app_usage);
-    var st=(extra&&extra.stay&&extra.stay.since)?{since:+extra.stay.since,full:false}:stayInfo(s);if(st){var dm=Date.now()-st.since;nt.splice(low?1:0,0,dm<120000?"📍 Chegou neste local agora":"📍 Neste local "+(st.full?"há pelo menos ":"há ")+durTxt(dm)+" (desde "+hhmm(st.since)+")")}
+    var st=(extra&&extra.stay&&extra.stay.since)?{since:+extra.stay.since,full:false,la:(extra.stay.la!=null?+extra.stay.la:null),lo:(extra.stay.lo!=null?+extra.stay.lo:null)}:stayInfo(s);
     var tk=(extra&&(extra.unlock||extra.call||extra.screen_on))?touchExact(s,extra):touchKind(s,appData);if(tk)nt.push(tk);
+    var oldNow=document.getElementById("dNowApp");if(oldNow)oldNow.remove();
+    if(s.current_app_label){
+      var nowEl=el("div");nowEl.id="dNowApp";nowEl.style.cssText="margin-top:8px;font-size:14px";
+      nowEl.appendChild(document.createTextNode(liveNow?"▶️ Usando agora: ":"⏸️ Último app usado: "));
+      var nowName=el("b",0,s.current_app_label);nowName.style.cssText=liveNow?"color:var(--pri);font-size:16px":"color:var(--mut);font-size:16px";nowEl.appendChild(nowName);
+      if(s.current_app_since){var nowSince=el("span","mut"," (desde "+ago(s.current_app_since)+")");nowEl.appendChild(nowSince)}
+      $("dNet").insertAdjacentElement("beforebegin",nowEl);
+    }
     $("dNet").textContent=nt.join("\n");$("dNet").style.whiteSpace="pre-line";
+    var oldPlaceNow=document.getElementById("dPlaceNow");if(oldPlaceNow)oldPlaceNow.remove();
+    if(st){
+      var dm=Date.now()-st.since;
+      var phLa=st.la!=null?st.la:s.lat,phLo=st.lo!=null?st.lo:s.lng;
+      var placeEl=el("div");placeEl.id="dPlaceNow";placeEl.style.cssText="margin-top:6px;font-size:14px";
+      placeEl.appendChild(document.createTextNode("📍 Nesse local agora: "));
+      var nameSpan=el("b","warn",dm<120000?"chegando...":"localizando...");
+      placeEl.appendChild(nameSpan);
+      var whenTxt=dm<120000?"chegou agora":(st.full?"desde "+hhmm(st.since)+" (há pelo menos "+durTxt(dm)+")":"desde "+hhmm(st.since)+" (há "+durTxt(dm)+")");
+      placeEl.appendChild(el("span","mut"," · "+whenTxt));
+      $("dNet").insertAdjacentElement("afterend",placeEl);
+      if(phLa!=null&&phLo!=null)placeName(phLa,phLo,function(n){try{nameSpan.textContent=n||"local sem nome identificado"}catch(e){}});
+      else nameSpan.textContent="local sem nome identificado";
+    }
     var ab=$("appUsageBox"),ai=$("appIcons");ai.textContent="";
     if(appData&&appData.length){
       ab.hidden=false;
-      appData.forEach(function(a){
-        var btn=el("div","aBtn");
+      /* app em uso primeiro; os outros do mais recente para o mais antigo */
+      var ordered=appData.map(function(a,i){return{a:a,i:i}});
+      ordered.sort(function(x,y){
+        var nx=isNowApp(s,x.a,liveNow)?1:0,ny=isNowApp(s,y.a,liveNow)?1:0;if(nx!==ny)return ny-nx;
+        var tx=timeMins(x.a.last),ty=timeMins(y.a.last);if(tx!==ty)return ty-tx;return x.i-y.i});
+      ordered.map(function(o){return o.a}).forEach(function(a){
+        var isNow=isNowApp(s,a,liveNow);
+        var btn=el("div","aBtn"+(isNow?" nowApp":""));
         var icWrap=el("div","ic2");icWrap.appendChild(appIconEl(a,24));btn.appendChild(icWrap);
         btn.appendChild(el("div","lb2",a.label||a.pkg||""));
+        if(isNow)btn.appendChild(el("div","lb2","▶️ agora"));
         btn.appendChild(el("div","tm",a.last||""));if(isCallApp(a))btn.appendChild(el("div","lb2","📞 recebe ligação"));
         btn.onclick=function(){openAppDetail(a)};
         ai.appendChild(btn);
@@ -428,8 +520,10 @@ function render(){
         var btn=el("div","aBtn");
         var icWrap=el("div","ic2");icWrap.appendChild(appIconEl(a,24));btn.appendChild(icWrap);
         btn.appendChild(el("div","lb2",a.label||a.pkg||""));
-        btn.appendChild(el("div","tm",a.count+"x"));
-        btn.onclick=function(){openNotifDetail(a)};
+        var real=unreadRealCount(a);
+        var unseen=real!==null?real:notifUnseenCount(s.id,a.pkg,a.count||0);
+        btn.appendChild(el("div","tm"+(unseen>0?" warn":""),unseen>0?(unseen+(unseen>1?" não lidas":" não lida")):"✓ lidas"));
+        btn.onclick=function(){openNotifDetail(a,s.id)};
         ni.appendChild(btn);
       });
     } else { nb.hidden=true }
@@ -494,7 +588,8 @@ function appIconEl(a,size){
 }
 
 /* ---------- MODAL DE DETALHES DO APP (histórico de 3 dias) ---------- */
-var lastHist=null,curApp=null,curDay=0;
+var lastHist=null,lastExtra=null,curApp=null,curDay=0;
+function isNowApp(s,a,live){return !!live&&!!s.current_app_label&&String(a.label||"").toLowerCase()===String(s.current_app_label).toLowerCase()}
 function isCallApp(a){return /whatsapp|telegram|dialer|incall|phone|telefone|chamada|duo|meet|messenger|skype|signal|zoom|teams|viber|discord/i.test((a.pkg||"")+" "+(a.label||""))}
 function callNote(count,totalMin,isCall){
   if(!isCall)return"";
@@ -503,15 +598,57 @@ function callNote(count,totalMin,isCall){
     if(avg<1)return base+"\n📊 Média de menos de 1 min por vez ("+count+" vez(es), "+totalMin+" min no total): provavelmente chamadas ou toques rápidos, não uso de verdade.";
     return base+"\n📊 Média de "+Math.round(avg)+" min por vez ("+count+" vez(es), "+totalMin+" min no total): provavelmente abriram e usaram o app."}
   return base+"\n📊 Sem dados de duração para diferenciar nesse dia."}
+function callerFor(day,pkg,t){
+  if(!lastNotif||!lastNotif[day])return null;
+  var found=lastNotif[day].find(function(x){return x.pkg===pkg});
+  if(!found||!Array.isArray(found.items))return null;
+  var tm=timeMins(t),best=null,bestDiff=3;
+  found.items.forEach(function(it){
+    var gi=notifGroupInfo(it);
+    if(gi.isGroup)return;
+    var diff=Math.abs(timeMins(it.t)-tm);
+    if(diff<bestDiff){bestDiff=diff;best=it.sender||it.title}
+  });
+  return best;
+}
 function sessionsFor(day,pkg){
   if(!lastHist||!lastHist[day])return [];
   var found=lastHist[day].find(function(x){return x.pkg===pkg});
   return found&&Array.isArray(found.sessions)?found.sessions:[];
 }
+function callMatches(c){
+  if(!c||!c.start||!curApp)return false;
+  var lb=String(curApp.label||"").toLowerCase(),pk=String(curApp.pkg||"").toLowerCase();
+  var nm=String(c.app||"").toLowerCase();
+  if(nm&&((lb&&(lb.indexOf(nm)>=0||nm.indexOf(lb)>=0))||pk.indexOf(nm)>=0))return true;
+  if(c.kind==="app")return false;
+  return /dialer|incall|phone|telefone|chamada/.test(pk+" "+lb);
+}
+function realCallsFor(day){
+  var list=[];
+  if(lastExtra){
+    if(Array.isArray(lastExtra.calls))list=lastExtra.calls.slice();
+    if(lastExtra.call&&lastExtra.call.start)list.push(lastExtra.call);
+  }
+  var ref=new Date();ref.setDate(ref.getDate()-day);var seen={},out=[];
+  list.forEach(function(c){
+    if(!callMatches(c))return;
+    var st=new Date(c.start).getTime();
+    if(isNaN(st)||new Date(st).toDateString()!==ref.toDateString()||seen[st])return;
+    seen[st]=1;out.push(c);
+  });
+  out.sort(function(a,b){return new Date(b.start)-new Date(a.start)});
+  return out;
+}
 function renderAppDay(day){
   curDay=day;
   document.querySelectorAll("#amDayTabs .dayTab").forEach(function(b){b.classList.toggle("on",+b.dataset.d===day)});
-  var sessions=sessionsFor(day,curApp.pkg);
+  var all=sessionsFor(day,curApp.pkg);
+  var isCall=isCallApp(curApp);
+  /* separa: aberturas do app (>= 1 min) x chamadas/toques rápidos (< 1 min) */
+  var sessions=[],quick=[];
+  all.forEach(function(x){var d=x.d||0;if(isCall&&d<3)return;if(isCall&&d<60)quick.push(x);else sessions.push(x)});
+  var rcs=isCall?realCallsFor(day):[];
   var count=sessions.length;
   var totalSec=sessions.reduce(function(s,x){return s+(x.d||0)},0);
   var totalMin=Math.round(totalSec/60);
@@ -526,16 +663,44 @@ function renderAppDay(day){
   var max=Math.max.apply(null,hours)||1;
   var ch=$("amChart");ch.textContent="";
   hours.forEach(function(v){var bar=el("div","amBar");bar.style.height=(v?Math.max(4,Math.round(v/max*48)):2)+"px";ch.appendChild(bar)});
+  /* aberturas do app */
+  $("amSessLbl").textContent=isCall?"📱 Histórico de aberturas do app (início, duração)":"Sessões (início, duração)";
   var sc=$("amSessions");sc.textContent="";
-  sessions.slice().sort(function(a,b){return (b.t||"").localeCompare(a.t||"")}).forEach(function(s){
+  sessions.concat(quick).sort(function(a,b){return timeMins(b.t)-timeMins(a.t)}).forEach(function(s){
     var row=el("div","amSessRow");
-    row.appendChild(el("div","amSessT",s.t||""));
+    row.appendChild(el("div","amSessT",padT(s.t)));
     row.appendChild(el("div","amSessD",(s.d<60?(s.d||0)+" s":Math.round(s.d/60)+" min")));
-    row.appendChild(el("div","amSessTag "+(s.d<60?"quick":"use"),s.d<60?"toque rápido":"uso"));
+    var tagTxt,tagCls;
+    if(isCall){tagTxt=s.d<60?"toque rápido":"📱 Abriu o app";tagCls=s.d<60?"quick":"use"}
+    else{tagTxt=s.d<60?"toque rápido":"uso";tagCls=s.d<60?"quick":"use"}
+    row.appendChild(el("div","amSessTag "+tagCls,tagTxt));
     sc.appendChild(row);
   });
-  $("amEmpty").hidden=count>0;
-  var cn=$("amCall");if(cn){cn.textContent=callNote(count,totalMin,isCallApp(curApp));cn.hidden=!cn.textContent}
+  $("amEmpty").textContent=isCall?"Não abriu o app nesse dia.":"Sem uso registrado nesse dia.";
+  $("amEmpty").hidden=(count+quick.length)>0;
+  /* histórico de chamadas (só para apps que recebem ligação) */
+  var cb=$("amCallsBox");cb.hidden=!isCall;
+  var cc=$("amCalls");cc.textContent="";
+  var nCalls=0;
+  if(isCall){
+    rcs.forEach(function(c){
+      nCalls++;
+      var cs=new Date(c.start).getTime(),ce=c.end?new Date(c.end).getTime():0;
+      var nameKnown=c.who||c.name||"";
+      var numRaw=c.number||"";
+      var who=nameKnown||(numRaw?"📵 Número não salvo: "+numRaw:"");
+      var dir=String(c.dir||c.type||"").toLowerCase();
+      var missed=(dir==="missed"||dir==="perdida"||dir==="nao_atendida");
+      var tag=missed?"📵 Não atendida":(dir==="out"||dir==="saida"?"↗️ Ligou":(dir==="in"||dir==="entrada"?"↙️ Recebeu":"📞 Chamada"));
+      var r0=el("div","amSessRow");
+      r0.appendChild(el("div","amSessT",hhmm0(cs)));
+      r0.appendChild(el("div","amSessD",(who?who+" · ":"")+(c.active?"em andamento agora":(ce?"durou "+durTxt(ce-cs):""))));
+      r0.appendChild(el("div","amSessTag "+(missed?"quick":"grp"),tag+" ✔"));
+      cc.appendChild(r0);
+    });
+    $("amCallsEmpty").hidden=nCalls>0;
+  }
+  var cn=$("amCall");if(cn){cn.textContent=isCall?"ℹ️ ✔ = chamada registrada pelo celular (só aparece chamada de verdade). Toque rápido = abriu o app por menos de 1 min. Abriu o app = 1 min ou mais.":"";cn.hidden=!isCall}
 }
 function openAppDetail(a){
   curApp=a;
@@ -576,44 +741,82 @@ function notifGroupInfo(it){
   if(isGroup&&!gname)gname=it.title||it.conv||it.chat||"";
   return {isGroup:isGroup,name:gname,sender:sender};
 }
+function notifGroupKey(it,gi){
+  return gi.isGroup?("G|"+(gi.name||"(grupo sem nome)")):("P|"+(it.sender||it.title||"(sem nome)"));
+}
 function renderNotifDay(day){
   document.querySelectorAll("#nmDayTabs .dayTab").forEach(function(b){b.classList.toggle("on",+b.dataset.d===day)});
   var a=notifFor(day,curNotifApp.pkg);
   var items=(a&&Array.isArray(a.items))?a.items:[];
   $("nmCount").textContent=items.length+"x";
   var hours=new Array(24).fill(0);
-  items.forEach(function(it){var h=parseInt((it.t||"0:0").split(":")[0],10);if(!isNaN(h))hours[h]++});
+  items.forEach(function(it){var m=timeMins(it.t);if(m>=0)hours[Math.floor(m/60)]++});
   var max=Math.max.apply(null,hours)||1;
   var ch=$("nmChart");ch.textContent="";
   hours.forEach(function(v){var bar=el("div","amBar");bar.style.height=(v?Math.max(4,Math.round(v/max*48)):2)+"px";ch.appendChild(bar)});
-  var lc=$("nmList");lc.textContent="";
-  items.slice().sort(function(a,b){return (b.t||"").localeCompare(a.t||"")}).forEach(function(it){
-    var row=el("div","amSessRow");
-    row.style.cursor="pointer";
-    row.onclick=function(){alert(JSON.stringify(it,null,1))};
-    row.appendChild(el("div","amSessT",it.t||""));
+
+  /* agrupa por pessoa (ou por grupo), não por mensagem individual */
+  var groups={},order=[];
+  items.forEach(function(it){
     var gi=notifGroupInfo(it);
-    var who=el("div","amSessD");
-    if(gi.isGroup){
-      who.appendChild(el("div","",gi.name||"(grupo sem nome)"));
-      if(gi.sender)who.appendChild(el("div","amSessSub","de "+gi.sender));
-    }else{
-      who.appendChild(el("div","",it.sender||"(sem nome)"));
-    }
+    var key=notifGroupKey(it,gi);
+    if(!groups[key]){groups[key]={gi:gi,items:[]};order.push(key)}
+    groups[key].items.push(it);
+  });
+  var list=order.map(function(k){return groups[k]});
+  list.forEach(function(g){g.items.sort(function(a,b){return timeMins(b.t)-timeMins(a.t)})});
+  list.sort(function(a,b){return timeMins(b.items[0].t)-timeMins(a.items[0].t)});
+
+  var lc=$("nmList");lc.textContent="";
+  list.forEach(function(g){
+    var its=g.items,last=its[0];
+    var apagada=its.filter(function(it){return it.status==="apagada"}).length;
+    var og=groupUnreadSince(its);
+    var unread=og.unread;
+
+    var row=el("div","amSessRow");row.style.flexWrap="wrap";row.style.cursor="pointer";
+    row.appendChild(el("div","amSessT",padT(last.t)));
+    var who=el("div","amSessD");who.style.flex="1";
+    var nome=g.gi.isGroup?(g.gi.name||"(grupo sem nome)"):(last.sender||last.title||"(sem nome)");
+    who.appendChild(el("div","",nome));
+    var subParts=[its.length+(its.length===1?" mensagem":" mensagens")+" hoje"];
+    if(g.gi.isGroup&&g.gi.sender)subParts.push("última de "+g.gi.sender);
+    if(og.lastOpenT)subParts.push("aberta pela última vez às "+padT(og.lastOpenT));
+    if(unread>0)subParts.push(unread+" não lida"+(unread>1?"s":"")+(og.lastOpenT?" depois disso":""));
+    if(apagada>0)subParts.push(apagada+" apagada"+(apagada>1?"s":""));
+    who.appendChild(el("div","amSessSub",subParts.join(" · ")));
     row.appendChild(who);
-    if(gi.isGroup)row.appendChild(el("div","amSessTag grp","👥 Grupo"));
-    var st=it.status||"na_tela";
-    row.appendChild(el("div","amSessTag "+(st==="aberta"?"use":"quick"),statusLabel[st]||st));
+    if(g.gi.isGroup)row.appendChild(el("div","amSessTag grp","👥 Grupo"));
+    var tagTxt,tagCls;
+    if(unread>0){tagTxt="🔔 "+unread+" não lida"+(unread>1?"s":"");tagCls="quick"}
+    else if(apagada>0&&!og.lastOpenT){tagTxt="🚫 "+apagada+" apagada"+(apagada>1?"s":"");tagCls="quick"}
+    else if(og.lastOpenT){tagTxt="✅ Lida";tagCls="use"}
+    else{tagTxt="〰️ sumiu sem abrir";tagCls="quick"}
+    row.appendChild(el("div","amSessTag "+tagCls,tagTxt));
+
+    var detail=el("div","");detail.style.cssText="flex-basis:100%;display:none;margin-top:6px;padding-top:6px;border-top:1px solid var(--bd)";
+    its.forEach(function(it){
+      var dr=el("div","amSessRow");dr.style.padding="4px 0";dr.style.fontSize="13px";
+      dr.appendChild(el("div","amSessT",padT(it.t)));
+      var dwho=el("div","amSessD",g.gi.isGroup?("de "+(it.sender||notifGroupInfo(it).sender||"—")):"");
+      dr.appendChild(dwho);
+      var st=it.status||"na_tela";
+      dr.appendChild(el("div","amSessTag "+(st==="aberta"?"use":"quick"),statusLabel[st]||st));
+      detail.appendChild(dr);
+    });
+    row.appendChild(detail);
+    row.onclick=function(){detail.style.display=detail.style.display==="none"?"block":"none"};
     lc.appendChild(row);
   });
-  $("nmEmpty").hidden=items.length>0;
+  $("nmEmpty").hidden=list.length>0;
 }
-function openNotifDetail(a){
+function openNotifDetail(a,devId){
   curNotifApp=a;
   var nmIconEl=$("nmIcon");nmIconEl.textContent="";nmIconEl.appendChild(appIconEl(a,30));
   $("nmLabel").textContent=a.label||a.pkg||"";
   renderNotifDay(0);
   $("notifModal").hidden=false;
+  if(devId){markNotifSeen(devId,a.pkg,a.count||0);render()}
 }
 document.querySelectorAll("#nmDayTabs .dayTab").forEach(function(b){b.onclick=function(){renderNotifDay(+b.dataset.d)}});
 $("nmClose").onclick=function(){$("notifModal").hidden=true};
@@ -636,7 +839,15 @@ $("bSave").onclick=async function(){var n=$("nName").value.trim();if(!n)return;
   var r=await sb.from("devices").insert({name:n,email:$("nMail").value.trim()||user.email}).select().single();
   if(r.error){$("err").textContent="Erro: "+r.error.message;return}
   $("nName").value="";$("nMail").value="";$("addBox").hidden=true;sel=r.data.id;load()};
-$("aRing").onclick=function(){sb.from("devices").update({ring:Date.now()}).eq("id",sel).then(load)};
+$("aRing").onclick=function(){
+  if(!sel){alert("Selecione um celular primeiro.");return}
+  var b=$("aRing");
+  sb.from("devices").update({ring:Date.now()}).eq("id",sel).then(function(r){
+    load();
+    b.textContent=(r&&r.error)?"❌ Não consegui mandar tocar":"🔊 Mandado tocar! (toca por ~20 s)";
+    setTimeout(function(){b.textContent="🔊 Tocar celular"},6000);
+  });
+};
 $("aLost").onclick=function(){var d=find(sel);if(d.lost)sb.from("devices").update({lost:false}).eq("id",sel).then(load);else $("lostBox").hidden=!$("lostBox").hidden};
 $("lOk").onclick=function(){sb.from("devices").update({lost:true,lost_msg:$("lMsg").value.trim()}).eq("id",sel).then(function(){$("lostBox").hidden=true;load()})};
 $("aDel").onclick=function(){if(!delArm){delArm=true;$("delTxt").textContent="Toque de novo para confirmar";return}
@@ -645,7 +856,7 @@ $("aThis").onclick=function(){if(myId===sel)return;myId=sel;try{localStorage.set
   try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}startTrack();render()};
 
 /* ---------- NO CELULAR RASTREADO ---------- */
-function beep(){if(!ac)return;var n=0,iv=setInterval(function(){var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=n%2?880:660;g.gain.value=.5;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.35);if(navigator.vibrate)navigator.vibrate(300);if(++n>=40)clearInterval(iv)},500)}
+function beep(){unlockAudio();if(!ac)return;try{if(ac.state==="suspended")ac.resume()}catch(e){}var n=0,iv=setInterval(function(){var o=ac.createOscillator(),g=ac.createGain();o.type="square";o.frequency.value=n%2?880:660;g.gain.value=.9;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.35);if(navigator.vibrate)navigator.vibrate(300);if(++n>=40)clearInterval(iv)},500)}
 function cmds(){if(myId&&!find(myId)){stopTrack();return}var d=myId&&find(myId);if(!d)return;
   var r=Number(d.ring||0);if(lastRing===null)lastRing=r;else if(r>lastRing){lastRing=r;beep()}
   $("lost").style.display=d.lost?"flex":"none";$("lostMsg").textContent=d.lost_msg||""}
@@ -668,7 +879,13 @@ function startTrack(){
   try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(l){lock=l}).catch(function(){})}catch(e){}
 }
 function stopTrack(){if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;try{if(lock)lock.release()}catch(e){}$("bar").style.display="none";$("lost").style.display="none";myId=null;try{localStorage.removeItem("meuId")}catch(e){}}
-document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&watchId!==null&&navigator.wakeLock)navigator.wakeLock.request("screen").then(function(l){lock=l}).catch(function(){})});
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState!=="visible"||watchId===null)return;
+  if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(l){lock=l}).catch(function(){});
+  /* a tela ficou apagada ou o navegador em segundo plano: o GPS pausa nesse tempo.
+     ao voltar, pede a localização atual na hora, sem esperar o próximo ciclo (até 30 s). */
+  lastSave=0;navigator.geolocation.getCurrentPosition(save,function(){},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+});
 
 /* ---------- NOVAS FUNÇÕES: distância, reaparecer, zona segura, PDF ---------- */
 /* ---------- MOVIMENTO SUAVE DO PINO ---------- */
@@ -685,12 +902,14 @@ function animateMarker(marker,to){
   marker._moveRAF=requestAnimationFrame(step);
 }
 
-var seenPrev={},zoneIn={},zoneCircles={},zones=[];
-document.addEventListener("click",function(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},{once:true});
+var seenPrev={},zoneIn={},zoneCircles={},zones=[],wasLive={},offAlerted={},batAlerted={};
+function unlockAudio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}try{if(ac&&ac.state==="suspended")ac.resume()}catch(e){}}
+["click","touchstart","keydown"].forEach(function(ev){document.addEventListener(ev,unlockAudio,{once:true,passive:true})});
 
 function alertBeep(){try{if(!ac)return;if(ac.state==="suspended")ac.resume();var n=0,iv=setInterval(function(){var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=n%2?880:660;g.gain.value=.5;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.3);if(navigator.vibrate)navigator.vibrate(250);if(++n>=6)clearInterval(iv)},450)}catch(e){}}
 function showAlert(msg){var b=$("alertBox");b.textContent=msg+"  (toque para fechar)";b.hidden=false;alertBeep()}
 $("alertBox").onclick=function(){$("alertBox").hidden=true};
+setInterval(function(){try{if(devs.length)watchEvents()}catch(e){}},60000);
 
 /* ---------- ZONAS SEGURAS (Supabase, várias por celular) ---------- */
 async function loadZones(){
@@ -705,6 +924,11 @@ function watchEvents(){
     var t=d.last_seen?new Date(d.last_seen).getTime():0,p=seenPrev[d.id];
     if(p&&t&&t-p>15*60000&&Date.now()-t<5*60000)showAlert("📱 "+d.name+" voltou a aparecer! Ficou "+Math.round((t-p)/60000)+" min sem enviar dados.");
     if(t)seenPrev[d.id]=t;
+    /* alerta: ficou offline por muito tempo (só avisa se estava online nesta sessão) */
+    if(t&&Date.now()-t<5*60000){wasLive[d.id]=true;offAlerted[d.id]=false}
+    if(wasLive[d.id]&&!offAlerted[d.id]&&t&&Date.now()-t>30*60000){offAlerted[d.id]=true;showAlert("📵 "+d.name+" está sem enviar dados há "+Math.round((Date.now()-t)/60000)+" min")}
+    /* alerta: bateria em 15% ou menos (uma vez; volta a avisar se carregar acima de 20%) */
+    if(d.bat!=null){if(d.bat<=15&&!batAlerted[d.id]){batAlerted[d.id]=true;showAlert("🪫 "+d.name+" está com "+d.bat+"% de bateria")}else if(d.bat>20)batAlerted[d.id]=false}
     if(d.lat==null)return;
     zonesFor(d.id).forEach(function(z){
       if(!z.active)return;
@@ -824,6 +1048,78 @@ $("aPdf").onclick=function(){
 
 /* ---------- CONTAS SALVAS NESTE APARELHO ---------- */
 var switching=false;
+/* ---------- PIN DE SEGURANÇA (trocar/adicionar conta) ---------- */
+function pinHash(p){
+  var salt="nr-fd:"+p;
+  if(window.crypto&&crypto.subtle&&window.TextEncoder){
+    return crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return("0"+x.toString(16)).slice(-2)}).join("")});
+  }
+  var h=5381;for(var i=0;i<salt.length;i++)h=((h<<5)+h+salt.charCodeAt(i))|0;
+  return Promise.resolve("s"+h);
+}
+/* ---------- NOTIFICAÇÕES "VISTAS" (zera o número ao abrir, só volta com notificação nova) ---------- */
+function todayStr(){return new Date().toDateString()}
+function getNotifSeen(devId){try{return JSON.parse(localStorage.getItem("notifSeen_"+devId)||"{}")}catch(e){return{}}}
+function setNotifSeen(devId,obj){try{localStorage.setItem("notifSeen_"+devId,JSON.stringify(obj))}catch(e){}}
+function groupUnreadSince(its){
+  /* conta só o que chegou DEPOIS da última vez que a conversa foi aberta.
+     Evita o número ficar "preso" contando mensagem antiga que já foi lida há tempo,
+     e evita também mostrar "aberta" e "não aberta" grandes ao mesmo tempo pro mesmo dia. */
+  var asc=its.slice().sort(function(a,b){return timeMins(a.t)-timeMins(b.t)});
+  var lastOpenIdx=-1;
+  asc.forEach(function(it,i){if(it.status==="aberta")lastOpenIdx=i});
+  var after=lastOpenIdx>=0?asc.slice(lastOpenIdx+1):asc.slice();
+  var unread=after.filter(function(it){return it.status!=="apagada"}).length;
+  return{unread:unread,lastOpenT:lastOpenIdx>=0?asc[lastOpenIdx].t:null};
+}
+function unreadRealCount(a){
+  /* se o celular manda o status de cada notificação (aberta/apagada/sumiu), usa isso:
+     reflete o WhatsApp de verdade, zera sozinho quando a pessoa abre lá no app dela. */
+  if(!a||!Array.isArray(a.items)||!a.items.length)return null;
+  var groups={};
+  a.items.forEach(function(it){var gi=notifGroupInfo(it),key=notifGroupKey(it,gi);(groups[key]=groups[key]||[]).push(it)});
+  var total=0;
+  Object.keys(groups).forEach(function(k){total+=groupUnreadSince(groups[k]).unread});
+  return total;
+}
+function notifUnseenCount(devId,pkg,count){
+  var seen=getNotifSeen(devId)[pkg];
+  if(!seen||seen.date!==todayStr())return count;
+  return Math.max(0,count-seen.count);
+}
+function markNotifSeen(devId,pkg,count){
+  var all=getNotifSeen(devId);all[pkg]={date:todayStr(),count:count};setNotifSeen(devId,all);
+}
+function getPin(){try{return localStorage.getItem("pinH")||""}catch(e){return""}}
+function setPinH(h){try{if(h)localStorage.setItem("pinH",h);else localStorage.removeItem("pinH")}catch(e){}}
+var pinFails=0,pinLockUntil=0;
+function updPinTxt(){$("acPinTxt").textContent=getPin()?"ligado":"desligado"}
+function pinPrompt(title,again){
+  return new Promise(function(res){
+    $("pinTitle").textContent=title;$("pinIn").value="";$("pinIn2").value="";$("pinIn2").hidden=!again;$("pinMsg").textContent="";
+    $("pinModal").hidden=false;setTimeout(function(){$("pinIn").focus()},50);
+    function done(v){$("pinModal").hidden=true;$("pinOk").onclick=null;$("pinClose").onclick=null;res(v)}
+    $("pinOk").onclick=function(){
+      var v=$("pinIn").value.trim();
+      if(!/^\d{4,8}$/.test(v)){$("pinMsg").textContent="Use de 4 a 8 números.";return}
+      if(again&&v!==$("pinIn2").value.trim()){$("pinMsg").textContent="Os PINs não são iguais.";return}
+      done(v)};
+    $("pinClose").onclick=function(){done(null)};
+  });
+}
+async function pinCheck(title){
+  var h=getPin();if(!h)return true;
+  if(Date.now()<pinLockUntil){alert("Muitas tentativas. Espere "+Math.ceil((pinLockUntil-Date.now())/1000)+" s.");return false}
+  var v=await pinPrompt(title||"Digite o PIN",false);if(v===null)return false;
+  if((await pinHash(v))===h){pinFails=0;return true}
+  if(++pinFails>=5){pinFails=0;pinLockUntil=Date.now()+60000}
+  alert("PIN errado.");return false;
+}
+async function pinNew(){
+  var v=await pinPrompt("Crie um PIN (4 a 8 números)",true);if(v===null)return;
+  setPinH(await pinHash(v));updPinTxt();
+}
+
 function getAccts(){try{return JSON.parse(localStorage.getItem("accts")||"[]")||[]}catch(e){return[]}}
 function setAccts(a){try{localStorage.setItem("accts",JSON.stringify(a))}catch(e){}}
 function saveAcct(s){var e=(s.user.email||"").toLowerCase();if(!e)return;var l=getAccts(),i=l.findIndex(function(x){return x.e===e}),o={e:e,a:s.access_token,r:s.refresh_token};if(i>=0)l[i]=o;else l.push(o);setAccts(l)}
@@ -831,7 +1127,7 @@ function curEmail(){return((user&&user.email)||"").toLowerCase()}
 function updAcct(){var e=(user&&user.email)||"";$("who").textContent=e;$("acctAv").textContent=(e[0]||"?").toUpperCase();$("bCancelAdd").hidden=true}
 function resetChan(){if(chan){sb.removeChannel(chan)}chan=sb.channel("devs"+Date.now()).on("postgres_changes",{event:"*",schema:"public",table:"devices"},load).subscribe()}
 function resetFor(){
-  sel=null;devs=[];zones=[];zoneIn={};seenPrev={};histOn=false;fitted=false;lastHist=null;lastNotif=null;
+  sel=null;devs=[];zones=[];zoneIn={};seenPrev={};wasLive={};offAlerted={};batAlerted={};histOn=false;fitted=false;lastHist=null;lastNotif=null;
   $("histAll").hidden=true;$("det").hidden=true;
   render();resetChan();load();loadZones().then(function(){renderZoneList();drawZones()});addPendingDevice();
 }
@@ -849,6 +1145,7 @@ function renderAccts(){
 }
 async function switchAcct(o){
   if(o.e===curEmail()){$("acctModal").hidden=true;return}
+  if(!(await pinCheck("PIN para trocar de conta")))return;
   switching=true;stopTrack();
   var r;try{r=await sb.auth.setSession({access_token:o.a,refresh_token:o.r})}catch(e){r={error:e}}
   switching=false;
@@ -864,7 +1161,14 @@ async function leaveCurrent(autoSwitch){
   if(autoSwitch&&rest.length){user=null;switchAcct(rest[0])}
   else{user=null;entered=false;leave()}
 }
-$("acctBtn").onclick=function(){renderAccts();$("acctModal").hidden=false};
+$("acctBtn").onclick=function(){renderAccts();updPinTxt();$("acctModal").hidden=false};
+$("acPin").onclick=async function(){
+  if(getPin()){
+    if(!(await pinCheck("PIN atual")))return;
+    if(confirm("Desligar o PIN?\n\nOK = desligar\nCancelar = trocar por outro PIN")){setPinH("");updPinTxt()}
+    else await pinNew();
+  }else await pinNew();
+};
 $("acClose").onclick=function(){$("acctModal").hidden=true};
 $("acctModal").onclick=function(e){if(e.target===$("acctModal"))$("acctModal").hidden=true};
 $("acOutOne").onclick=function(){leaveCurrent(true)};
@@ -873,11 +1177,76 @@ $("acOutAll").onclick=async function(){
   try{await sb.auth.signOut({scope:"local"})}catch(e){}
   switching=false;$("acctModal").hidden=true;user=null;entered=false;leave();
 };
-$("acAdd").onclick=function(){
+$("acAdd").onclick=async function(){
+  if(!(await pinCheck("PIN para adicionar conta")))return;
   $("acctModal").hidden=true;stopTrack();entered=false;leave();
   $("signBox").hidden=true;$("loginBox").hidden=false;$("em").value="";$("pw").value="";$("msg").textContent="";$("bCancelAdd").hidden=false;
 };
 $("bCancelAdd").onclick=function(){$("bCancelAdd").hidden=true;if(user){entered=true;enter()}};
+
+/* ---------- HISTÓRICO SEM INTERNET ---------- */
+var offDay=0,offSel=-1,offLayer=null,offDevId=null,offSig="";
+function offList(s){
+  var o=[];try{var x=JSON.parse(s.app_usage);if(x&&Array.isArray(x.offline))o=x.offline}catch(e){}
+  return o.filter(function(p){return p&&p.a&&p.b}).sort(function(a,b){return b.a-a.a});
+}
+function offDayList(s,off){
+  var d=new Date();d.setDate(d.getDate()-off);var k=d.toDateString();
+  return offList(s).filter(function(p){return new Date(+p.a).toDateString()===k});
+}
+function offClear(){if(offLayer){try{map.removeLayer(offLayer)}catch(e){}offLayer=null}}
+function offShow(p){
+  var pts=(p.p||[]).filter(function(q){return q&&q.length>=2});
+  if(!pts.length){alert("Esse período não guardou pontos de localização.");return}
+  offClear();
+  var ll=pts.map(function(q){return[q[0],q[1]]});
+  offLayer=L.layerGroup().addTo(map);
+  if(ll.length>1)L.polyline(ll,{color:"#3dff7f",weight:4,dashArray:"8 8"}).addTo(offLayer);
+  L.circleMarker(ll[0],{radius:9,color:"#3dff7f",weight:3,fillColor:"#000",fillOpacity:1}).addTo(offLayer).bindPopup("📴 Ficou sem internet às "+hhmm0(p.a));
+  L.circleMarker(ll[ll.length-1],{radius:9,color:"#3dff7f",weight:3,fillColor:"#3dff7f",fillOpacity:.9}).addTo(offLayer).bindPopup("📶 Internet voltou às "+hhmm0(p.b));
+  if(line){map.removeLayer(line);line=null}
+  histOn=true;$("histAll").hidden=false;
+  try{map.fitBounds(L.latLngBounds(ll),{maxZoom:17,padding:[30,30]});$("map").scrollIntoView({behavior:"smooth",block:"start"})}catch(e){}
+}
+function renderOffline(){
+  var s=find(sel),box=$("offBox");if(!s)return;
+  if(offDevId!==s.id){offDevId=s.id;offClear();offDay=0;offSel=-1;offSig=""}
+  var all=offList(s);
+  $("offTxt").textContent=all.length?"("+all.length+")":"";
+  if(box.hidden)return;
+  var list=offDayList(s,offDay);
+  var sig=s.id+"|"+offDay+"|"+offSel+"|"+list.map(function(p){return p.a+"-"+p.b}).join(",");
+  if(sig===offSig)return;offSig=sig;
+  box.textContent="";
+  box.appendChild(el("div","mut","Mostra só os períodos em que o celular ficou sem internet e por onde ele andou nesse tempo."));
+  var tabs=el("div","offTabs");
+  ["Hoje","Ontem","Anteontem"].forEach(function(lb,i){
+    var b=el("button","offTab"+(i===offDay?" on":""),lb);b.type="button";
+    b.onclick=function(){offDay=i;offSel=-1;renderOffline()};tabs.appendChild(b)});
+  box.appendChild(tabs);
+  var tot=0;list.forEach(function(p){tot+=(+p.b)-(+p.a)});
+  box.appendChild(el("div","mut",list.length?("📴 "+list.length+(list.length===1?" vez":" vezes")+" sem internet · "+durTxt(tot)+" no total"):"✅ Nenhuma vez sem internet nesse dia."));
+  list.forEach(function(p,i){
+    var row=el("div","offRow"+(i===offSel?" on":""));
+    row.appendChild(el("div","t","📴 "+hhmm0(p.a)+" – "+hhmm0(p.b)+" · "+durTxt((+p.b)-(+p.a))));
+    var n=p.n||(p.p||[]).length;
+    row.appendChild(el("div","s","voltou à internet às "+hhmm0(p.b)+" · "+n+(n===1?" ponto recuperado":" pontos recuperados")));
+    var pts=(p.p||[]).filter(function(q){return q&&q.length>=2});
+    if(pts.length){
+      var pl=el("div","s","📍 buscando o local…"),f=pts[0],l=pts[pts.length-1],nf="",nl="",got=0;
+      var upd=function(){if(got<2)return;pl.textContent="📍 "+(nf||"local de saída")+(nl&&nl!==nf?" → "+nl:"")};
+      placeName(f[0],f[1],function(x){nf=x;got++;upd()});
+      placeName(l[0],l[1],function(x){nl=x;got++;upd()});
+      row.appendChild(pl);
+    }
+    row.onclick=function(){offSel=i;offShow(p);offSig="";renderOffline()};
+    box.appendChild(row)});
+  if(list.length)box.appendChild(el("div","mut amNote","Toque num período para ver o caminho no mapa do site (linha tracejada)."));
+}
+$("aOff").onclick=function(){var b=$("offBox");b.hidden=!b.hidden;offSig="";renderOffline()};
+$("histAll").addEventListener("click",function(){offClear();offSel=-1;offSig="";renderOffline()});
+$("histGo").addEventListener("click",offClear);
+var _renderOff=render;render=function(){_renderOff();try{renderOffline()}catch(e){}};
 </script>
 </body>
 </html>
