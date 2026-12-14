@@ -54,14 +54,30 @@ a.btn{display:block;text-align:center;text-decoration:none;background:var(--pri)
 /* ---- apps usados: ícones clicáveis ---- */
 #appUsageBox{margin-top:12px}
 #appUsageBox .lbl{font-size:13px;color:var(--mut);margin-bottom:8px}
-.appIcons{display:flex;flex-wrap:wrap;gap:8px}
-.appIcons .aBtn{background:#0d140f;border:1px solid var(--bd);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;min-width:60px}
+.appIcons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.appIcons .aBtn{background:#0d140f;border:1px solid var(--bd);border-radius:14px;padding:8px 10px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;cursor:pointer;min-width:0;text-align:left}
+.appIcons .aBtn .aTxt{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.appIcons .aBtn .aTxt .lb2{max-width:100%}
+.appIcons .aBtn .ic2{flex-shrink:0}
 .appIcons .aBtn:active{border-color:var(--pri)}
 .appIcons .aBtn.nowApp{border-color:var(--pri);box-shadow:0 0 10px rgba(61,255,127,.45)}
 .appIcons .aBtn.nowApp .lb2{color:var(--pri);font-weight:700}
 .appIcons .aBtn .ic2{font-size:24px}
 .appIcons .aBtn .lb2{font-size:10px;color:var(--mut);max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .appIcons .aBtn .tm{font-size:11px;color:var(--pri);font-weight:600}
+:root{--icS:56px;--icN:40px}
+.appIcons .aBtn{padding:10px;gap:10px}
+.appIcons .aBtn .ic2{font-size:var(--icS);line-height:1;flex-shrink:0}
+.appIcons .aBtn .ic2 img{width:var(--icS)!important;height:var(--icS)!important;border-radius:12px!important}
+.appIcons .aBtn .ic2 span{font-size:var(--icS)!important;line-height:1}
+#notifIcons .aBtn .ic2{font-size:var(--icN)}
+#notifIcons .aBtn .ic2 img{width:var(--icN)!important;height:var(--icN)!important}
+#notifIcons .aBtn .ic2 span{font-size:var(--icN)!important}
+.icSz{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:12px;color:var(--mut)}
+.icSz button{padding:4px 10px;border-radius:999px;font-size:12px}
+.icSz button.on{background:var(--pri);color:#03140a;border-color:var(--pri);font-weight:700}
+.appIcons .aBtn .aTxt .lb2{font-size:12px}
+.appIcons .aBtn .tm{font-size:12px}
 /* ---- modal de detalhes do app ---- */
 .modalOverlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:10000;padding:16px}
 .modalBox{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:18px;max-width:420px;width:100%;max-height:82vh;overflow:auto}
@@ -93,6 +109,13 @@ a.btn{display:block;text-align:center;text-decoration:none;background:var(--pri)
 .amSessTag.grp{background:#1a2440;color:#7aa2ff}
 .amSessSub{font-size:12px;color:var(--mut);opacity:.8;margin-top:2px}
 .amNote{font-size:11px;margin-top:10px}
+.amSplit{display:flex;gap:10px;align-items:flex-start}
+.amCol{flex:1;min-width:0}
+.amSplit .amSessRow{flex-wrap:wrap;gap:2px 6px;font-size:12px}
+.amSplit .amSessT{min-width:0}
+.amSplit .amSessD{flex:1 1 60px;min-width:0}
+.amSplit .amSessTag{font-size:10px;padding:2px 6px}
+#appModal .modalBox{max-width:480px}
 /* ---- histórico sem internet ---- */
 .act.offBtn{color:var(--pri);font-weight:600}
 #offBox{border:1px solid var(--pri);border-radius:18px;padding:12px;margin:4px 0 8px;background:#050806}
@@ -148,8 +171,8 @@ a.btn{display:block;text-align:center;text-decoration:none;background:var(--pri)
   <div class="card" id="det" hidden>
     <div class="nm" id="dName"></div><div class="mut" id="dMail"></div>
     <div id="dSeen" style="margin:8px 0"></div><div class="mut" id="dInfo"></div><div id="dNet" style="margin-top:8px;font-size:14px"></div>
-    <div id="appUsageBox" hidden><div class="lbl">📲 Toque num app para ver os detalhes:</div><div class="appIcons" id="appIcons"></div></div>
-    <div id="notifBox" hidden style="margin-top:10px"><div class="lbl">🔔 Notificações recebidas hoje:</div><div class="appIcons" id="notifIcons"></div></div>
+    <div id="appUsageBox" hidden><div class="lbl">📲 Toque num app para ver os detalhes:</div><div class="icSz" id="icSz"><span>Tamanho dos ícones:</span><button type="button" data-s="28">P</button><button type="button" data-s="40">M</button><button type="button" data-s="56">G</button><button type="button" data-s="68">GG</button></div><div class="appIcons" id="appIcons"></div></div>
+    <div id="notifBox" hidden style="margin-top:10px"><div class="lbl">🔔 Notificações recebidas hoje:</div><div class="icSz" id="icSzN"><span>Tamanho dos ícones:</span><button type="button" data-s="28">P</button><button type="button" data-s="40">M</button><button type="button" data-s="56">G</button><button type="button" data-s="68">GG</button></div><div class="appIcons" id="notifIcons"></div></div>
     <div id="placesBox" hidden style="margin-top:12px"><div class="lbl">🗺️ Histórico de locais (onde ficou parado):</div><div id="placesList"></div></div>
     <a id="gm" class="btn" href="#" target="_blank" rel="noopener" hidden>Abrir no Google Maps</a>
     <div class="hist"><input id="histDate" type="date"><button id="histGo">Ver dia</button></div>
@@ -200,13 +223,17 @@ a.btn{display:block;text-align:center;text-decoration:none;background:var(--pri)
     <div class="amSectionLbl">Uso por hora</div>
     <div class="amChart" id="amChart"></div>
     <div class="amChartAxis"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>
-    <div class="amSectionLbl" id="amSessLbl">Sessões (início, duração)</div>
-    <div id="amSessions"></div>
-    <div class="mut" id="amEmpty" hidden style="margin-top:8px">Sem uso registrado nesse dia.</div>
-    <div id="amCallsBox" hidden>
-      <div class="amSectionLbl" style="color:#ffb300">📞 Histórico de chamadas</div>
-      <div id="amCalls"></div>
-      <div class="mut" id="amCallsEmpty" hidden style="margin-top:8px">Nenhuma chamada nesse dia.</div>
+    <div class="amSplit">
+      <div class="amCol">
+        <div class="amSectionLbl" id="amSessLbl">Sessões (início, duração)</div>
+        <div id="amSessions"></div>
+        <div class="mut" id="amEmpty" hidden style="margin-top:8px">Sem uso registrado nesse dia.</div>
+      </div>
+      <div class="amCol" id="amCallsBox" hidden>
+        <div class="amSectionLbl" style="color:#ffb300">📞 Histórico de chamadas</div>
+        <div id="amCalls"></div>
+        <div class="mut" id="amCallsEmpty" hidden style="margin-top:8px">Nenhuma chamada nesse dia.</div>
+      </div>
     </div>
     <div class="mut amNote">⏱️ Os dias mais antigos (depois de 3) somem sozinhos.</div>
   </div>
@@ -316,7 +343,7 @@ function touchExact(s,x){var out=[];var la=s.last_active?new Date(s.last_active)
   if(so&&so>la+5000)out.push("💡 A tela acendeu às "+hhmm(so)+" sem desbloquear (notificação ou ligação tocando)");
   if(x.call&&x.call.start){var cs=new Date(x.call.start).getTime(),ce=x.call.end?new Date(x.call.end).getTime():0;
     var k=x.call.kind==="app"?"Chamada por app"+(x.call.app?" ("+x.call.app+")":""):"Ligação normal";
-    var l="📞 "+k+": "+hhmm(cs);
+    var wh=x.call.who||x.call.number||"";var l="📞 "+k+(wh?" com "+wh:"")+": "+hhmm(cs);
     if(x.call.active)l+=" · em andamento agora";else if(ce)l+=" · durou "+durTxt(ce-cs);
     if(cs>la+5000)l+="\n     Não abriram o celular nessa chamada";
     out.push(l)}
@@ -404,6 +431,7 @@ async function load(){
 function find(id){return devs.find(function(d){return d.id===id})}
 
 function render(){
+  if(sel&&chaseRestoredFor!==sel){chaseRestoredFor=sel;restoreChaseFor(sel)}
   var L2=$("list");L2.textContent="";
   devs.forEach(function(d){var c=el("div","card dev"+(d.id===sel?" on":""));c.appendChild(el("div","ic","📱"));
     var m=el("div");m.appendChild(el("div","nm",d.name));m.appendChild(el("div","mut",d.email||""));
@@ -504,10 +532,12 @@ function render(){
       ordered.map(function(o){return o.a}).forEach(function(a){
         var isNow=isNowApp(s,a,liveNow);
         var btn=el("div","aBtn"+(isNow?" nowApp":""));
-        var icWrap=el("div","ic2");icWrap.appendChild(appIconEl(a,24));btn.appendChild(icWrap);
-        btn.appendChild(el("div","lb2",a.label||a.pkg||""));
-        if(isNow)btn.appendChild(el("div","lb2","▶️ agora"));
-        btn.appendChild(el("div","tm",a.last||""));if(isCallApp(a))btn.appendChild(el("div","lb2","📞 recebe ligação"));
+        var icWrap=el("div","ic2");icWrap.appendChild(appIconEl(a,40));btn.appendChild(icWrap);
+        var tx=el("div","aTxt");
+        tx.appendChild(el("div","lb2",a.label||a.pkg||""));
+        if(isNow)tx.appendChild(el("div","lb2","▶️ agora"));
+        tx.appendChild(el("div","tm",a.last||""));if(isCallApp(a))tx.appendChild(el("div","lb2","📞 recebe ligação"));
+        btn.appendChild(tx);
         btn.onclick=function(){openAppDetail(a)};
         ai.appendChild(btn);
       });
@@ -518,11 +548,13 @@ function render(){
       nb.hidden=false;
       todayNotif.forEach(function(a){
         var btn=el("div","aBtn");
-        var icWrap=el("div","ic2");icWrap.appendChild(appIconEl(a,24));btn.appendChild(icWrap);
-        btn.appendChild(el("div","lb2",a.label||a.pkg||""));
+        var icWrap=el("div","ic2");icWrap.appendChild(appIconEl(a,40));btn.appendChild(icWrap);
+        var tx=el("div","aTxt");
+        tx.appendChild(el("div","lb2",a.label||a.pkg||""));
         var real=unreadRealCount(a);
         var unseen=real!==null?real:notifUnseenCount(s.id,a.pkg,a.count||0);
-        btn.appendChild(el("div","tm"+(unseen>0?" warn":""),unseen>0?(unseen+(unseen>1?" não lidas":" não lida")):"✓ lidas"));
+        tx.appendChild(el("div","tm"+(unseen>0?" warn":""),unseen>0?(unseen+(unseen>1?" não lidas":" não lida")):"✓ lidas"));
+        btn.appendChild(tx);
         btn.onclick=function(){openNotifDetail(a,s.id)};
         ni.appendChild(btn);
       });
@@ -991,7 +1023,15 @@ $("aDist").onclick=function(){
 };
 
 /* ---------- MODO PERSEGUIÇÃO ---------- */
-var chaseOn=false,chasePrevPt=null,chaseZoomed=false;
+var chaseOn=false,chasePrevPt=null,chaseZoomed=false,chaseRestoredFor=null;
+function saveChase(id,on){try{localStorage.setItem("chase_"+id,on?"1":"0")}catch(e){}}
+function restoreChaseFor(id){
+  var v=null;try{v=localStorage.getItem("chase_"+id)}catch(e){}
+  chaseOn=v==="1";chasePrevPt=null;chaseZoomed=false;
+  $("chaseTxt").textContent=chaseOn?"(ligado)":"";
+  $("chaseBar").hidden=!chaseOn;
+  if(chaseOn)updateChase();
+}
 function bearingTxt(a,b){
   var dy=b[1]-a[1],dx=b[0]-a[0],ang=Math.atan2(dy,dx)*180/Math.PI;ang=(ang+360)%360;
   var dirs=["↑ N","↗ NE","→ L","↘ SE","↓ S","↙ SO","← O","↖ NO"];
@@ -1020,6 +1060,7 @@ $("aChase").onclick=function(){
   chaseOn=!chaseOn;chasePrevPt=null;chaseZoomed=false;
   $("chaseTxt").textContent=chaseOn?"(ligado)":"";
   $("chaseBar").hidden=!chaseOn;
+  saveChase(sel,chaseOn);
   if(chaseOn)updateChase();
 };
 var _cmds=cmds;cmds=function(){_cmds();updateChase()};
@@ -1247,6 +1288,24 @@ $("aOff").onclick=function(){var b=$("offBox");b.hidden=!b.hidden;offSig="";rend
 $("histAll").addEventListener("click",function(){offClear();offSel=-1;offSig="";renderOffline()});
 $("histGo").addEventListener("click",offClear);
 var _renderOff=render;render=function(){_renderOff();try{renderOffline()}catch(e){}};
+
+(function(){
+  function setup(boxId,cssVar,key,def){
+    var v=def;
+    try{v=localStorage.getItem(key)||def}catch(e){}
+    var bs=document.querySelectorAll("#"+boxId+" button");
+    function ap(x){
+      document.documentElement.style.setProperty(cssVar,x+"px");
+      [].forEach.call(bs,function(b){b.classList.toggle("on",b.getAttribute("data-s")===String(x))});
+    }
+    [].forEach.call(bs,function(b){
+      b.onclick=function(){var x=b.getAttribute("data-s");try{localStorage.setItem(key,x)}catch(e){}ap(x)};
+    });
+    ap(v);
+  }
+  setup("icSz","--icS","icSizeApps","56");
+  setup("icSzN","--icN","icSizeNotif","40");
+})();
 </script>
 </body>
 </html>
